@@ -527,8 +527,8 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycby00XF4dX0my10DjVnZkdYqyK4fUBJgCh7O68bqcFi_yYCN-u8WaxsXh8WNp0cBT1YL/exec";
   const API_URL_NEE_LIBRAS = "https://script.google.com/macros/s/AKfycbxFAfR_9LTkDTRaDV-HNe359xLMS3OErca-8gb7NMfkTIHRNjGAu-IWtNdyVc7Di2dvOA/exec";
-  const API_URL_MP = "COLE_AQUI_A_URL_DO_APPS_SCRIPT_MP";
-  const API_URL_AEE = "COLE_AQUI_A_NOVA_URL_DO_APPS_SCRIPT_TURMAS_AEE";
+  const API_URL_MP = "https://script.google.com/macros/s/AKfycbxUqJKY3KGTyZa1ZxoiAYvpC-gcVxc7fgzI7pnR7u3JWIfZBUEA43ZJdE_0-XIgEi0r/exec";
+  const API_URL_AEE = "https://script.google.com/macros/s/AKfycbyzUce2hcl5Qd9rsghgmdrfNScQJxvc1qK6YZFAA8Bu_LmfN2LpmamTAIL2uV9oss3K/exec";
 
   let LISTA_CARDS = [];
   let filtroMuralAtual = "TODOS";
@@ -577,9 +577,6 @@
   }
 
   async function fetchJsonSeguro(url, nomeApi) {
-    if (!url || url.indexOf("COLE_AQUI") !== -1) {
-      throw new Error(nomeApi + ": URL ainda não configurada no HTML");
-    }
     const sep = url.indexOf("?") === -1 ? "?" : "&";
     const resp = await fetch(url + sep + "t=" + Date.now(), {
       method: "GET",

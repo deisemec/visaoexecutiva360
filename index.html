@@ -24,15 +24,6 @@
       100% { transform: translateX(-50%); }
     }
 
-    @keyframes spinIcon {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .girando {
-      animation: spinIcon 0.85s linear infinite !important;
-      transform-origin: center;
-    }
-
     .kanban-col { transition: background-color 0.2s ease, border-color 0.2s ease; }
     .kanban-col.drag-over { background-color: #EFF6FF !important; border-color: #3B82F6 !important; }
     .kanban-card { cursor: grab; transition: transform 0.15s ease, box-shadow 0.15s ease; }
@@ -547,9 +538,12 @@
   }
 
   function escHtml(v) {
-    return String(v == null ? '' : v).replace(/[&<>"']/g, function(m) {
-      return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[m];
-    });
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"')
+      .replace(/'/g, ''');
   }
 
   function setEstadoBotao(girando, textoStatus) {
@@ -557,8 +551,8 @@
     var txtBtn = document.getElementById('txtBtnAtualizar');
     var st = document.getElementById('statusApiThay');
     if (icon) {
-      if (girando) icon.classList.add('girando');
-      else icon.classList.remove('girando');
+      if (girando) icon.classList.add('animate-spin');
+      else icon.classList.remove('animate-spin');
     }
     if (txtBtn) txtBtn.textContent = girando ? 'Atualizando...' : 'Atualizar Bases';
     if (st && textoStatus) st.textContent = textoStatus;
@@ -568,7 +562,7 @@
     try {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url + (url.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now(), true);
-      xhr.timeout = 15000;
+      xhr.timeout = 20000;
       xhr.onreadystatechange = function() {
         if (xhr.readyState !== 4) return;
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -576,17 +570,17 @@
             var parsed = JSON.parse(xhr.responseText);
             onOk(parsed);
           } catch (e) {
-            if (onErr) onErr('Resposta não é JSON (verifique permissão "Qualquer pessoa")');
+            if (onErr) onErr('Retorno inválido');
           }
         } else {
-          if (onErr) onErr('Erro HTTP ' + xhr.status);
+          if (onErr) onErr('HTTP ' + xhr.status);
         }
       };
       xhr.ontimeout = function() {
         if (onErr) onErr('Tempo esgotado');
       };
       xhr.onerror = function() {
-        if (onErr) onErr('Bloqueio de rede no iframe');
+        if (onErr) onErr('Erro de rede');
       };
       xhr.send();
     } catch (e) {
@@ -934,159 +928,4 @@
     var acaoCheckboxHtml = '';
     if (isAtivo) {
       acaoCheckboxHtml =
-        '<button onclick="alternarStatusCard(\'' + c.id + '\', \'EM_PROCESSO\')" title="Marcar como Em Processo" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer group">' +
-          '<span class="w-3.5 h-3.5 rounded-[3px] border-2 border-amber-500 bg-white group-hover:bg-amber-100 inline-flex items-center justify-center transition"></span>' +
-          '<span>Em processo</span>' +
-        '</button>';
-    } else if (isProcesso) {
-      acaoCheckboxHtml =
-        '<div class="flex items-center gap-2">' +
-          '<button onclick="alternarStatusCard(\'' + c.id + '\', \'CONCLUIDO\')" title="Concluir demanda" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer group">' +
-            '<span class="w-3.5 h-3.5 rounded-[3px] border-2 border-emerald-600 bg-amber-100 group-hover:bg-emerald-500 group-hover:text-white inline-flex items-center justify-center text-[9px] font-extrabold transition">✓</span>' +
-            '<span>Concluir</span>' +
-          '</button>' +
-          '<button onclick="alternarStatusCard(\'' + c.id + '\', \'ATIVO\')" title="Voltar para Novos" class="text-[10px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer">↩ Novo</button>' +
-        '</div>';
-    } else {
-      acaoCheckboxHtml =
-        '<button onclick="alternarStatusCard(\'' + c.id + '\', \'EM_PROCESSO\')" title="Reabrir" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer">' +
-          '<span class="w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center text-[9px] font-extrabold">✓</span>' +
-          '<span>↩ Reabrir</span>' +
-        '</button>';
-    }
-
-    return '<div draggable="true" ondragstart="iniciarArraste(event, \'' + c.id + '\')" class="kanban-card border border-slate-200 ' + st.borda + ' rounded-lg p-3 shadow-2xs flex flex-col justify-between ' + (isConcluido ? 'opacity-70 bg-slate-50' : '') + '">' +
-      '<div>' +
-        '<div class="flex items-center justify-between gap-1.5 mb-1.5">' +
-          '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ' + st.badge + '">' + st.label + '</span>' +
-          '<span class="text-[9px] text-slate-400 font-medium">' + escHtml(c.data || '') + '</span>' +
-        '</div>' +
-        '<h4 class="font-bold text-slate-900 text-xs leading-snug ' + (isConcluido ? 'line-through text-slate-500' : '') + '">' + escHtml(c.titulo) + '</h4>' +
-        '<p class="text-[11px] text-slate-600 mt-1 whitespace-pre-line leading-relaxed">' + escHtml(c.mensagem) + '</p>' +
-      '</div>' +
-      '<div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">' +
-        acaoCheckboxHtml +
-        '<div class="flex items-center gap-2 text-[10px] font-semibold shrink-0">' +
-          '<button onclick="prepararEdicao(\'' + c.id + '\')" class="text-blue-600 hover:underline cursor-pointer">Editar</button>' +
-          '<button onclick="excluirCard(\'' + c.id + '\')" class="' + (aguardandoConfirmacao ? 'bg-rose-600 text-white px-1.5 py-0.5 rounded font-bold' : 'text-rose-500 hover:underline') + ' cursor-pointer transition">' +
-            (aguardandoConfirmacao ? 'Confirmar?' : 'Excluir') +
-          '</button>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }
-
-  function renderMural() {
-    var filtrados = LISTA_CARDS.filter(function(c) { return filtroMuralAtual === 'TODOS' || c.categoria === filtroMuralAtual; });
-    var novos = filtrados.filter(function(c) { return !c.status || c.status === 'ATIVO'; });
-    var emProcesso = filtrados.filter(function(c) { return c.status === 'EM_PROCESSO'; });
-    var concluidos = filtrados.filter(function(c) { return c.status === 'CONCLUIDO'; });
-
-    document.getElementById('countColAtivo').textContent = novos.length;
-    document.getElementById('countColProcesso').textContent = emProcesso.length;
-    document.getElementById('countColConcluido').textContent = concluidos.length;
-
-    document.getElementById('listColAtivo').innerHTML = novos.length
-      ? novos.map(renderCardKanban).join('')
-      : '<div class="text-center py-6 text-[11px] text-slate-400 italic">Nenhum card novo.</div>';
-
-    document.getElementById('listColProcesso').innerHTML = emProcesso.length
-      ? emProcesso.map(renderCardKanban).join('')
-      : '<div class="text-center py-6 text-[11px] text-amber-700/60 italic">Marque ou arraste um card para cá.</div>';
-
-    document.getElementById('listColConcluido').innerHTML = concluidos.length
-      ? concluidos.map(renderCardKanban).join('')
-      : '<div class="text-center py-6 text-[11px] text-emerald-700/60 italic">Nenhum card concluído ainda.</div>';
-  }
-
-  function enviarAcaoMural(payload) {
-    var btn = document.getElementById('btnSalvarCard');
-    btn.disabled = true;
-    btn.textContent = 'Salvando...';
-
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', API_URL, true);
-    xhr.onreadystatechange = function() {
-      if (xhr.readyState !== 4) return;
-      btn.disabled = false;
-      btn.textContent = '+ Novo Card';
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          var json = JSON.parse(xhr.responseText);
-          if (json.status === 'ok') {
-            LISTA_CARDS = json.cards || [];
-            cardConfirmandoExclusao = null;
-            renderMural();
-          }
-        } catch (e) {}
-      }
-    };
-    xhr.send(JSON.stringify(payload));
-  }
-
-  function salvarCardMural() {
-    var id = document.getElementById('editCardId').value;
-    var categoria = document.getElementById('cardCategoria').value;
-    var titulo = document.getElementById('cardTitulo').value.trim();
-    var mensagem = document.getElementById('cardMensagem').value.trim();
-    if (!titulo || !mensagem) return;
-
-    enviarAcaoMural({
-      action: id ? 'UPDATE' : 'CREATE',
-      id: id,
-      categoria: categoria,
-      titulo: titulo,
-      mensagem: mensagem
-    });
-    cancelarEdicao();
-  }
-
-  function prepararEdicao(id) {
-    var c = LISTA_CARDS.find(function(x) { return x.id === id; });
-    if (!c) return;
-    document.getElementById('editCardId').value = c.id;
-    document.getElementById('cardCategoria').value = c.categoria;
-    document.getElementById('cardTitulo').value = c.titulo;
-    document.getElementById('cardMensagem').value = c.mensagem;
-    document.getElementById('btnSalvarCard').textContent = 'Salvar Edição';
-    document.getElementById('btnCancelarEdit').classList.remove('hidden');
-    document.getElementById('cardTitulo').focus();
-  }
-
-  function cancelarEdicao() {
-    document.getElementById('editCardId').value = '';
-    document.getElementById('cardTitulo').value = '';
-    document.getElementById('cardMensagem').value = '';
-    document.getElementById('btnSalvarCard').textContent = '+ Novo Card';
-    document.getElementById('btnCancelarEdit').classList.add('hidden');
-  }
-
-  function alternarStatusCard(id, novoStatus) {
-    var idx = LISTA_CARDS.findIndex(function(x) { return x.id === id; });
-    if (idx !== -1) {
-      LISTA_CARDS[idx].status = novoStatus;
-      renderMural();
-    }
-    enviarAcaoMural({ action: 'STATUS', id: id, status: novoStatus });
-  }
-
-  function excluirCard(id) {
-    if (cardConfirmandoExclusao !== id) {
-      cardConfirmandoExclusao = id;
-      renderMural();
-      setTimeout(function() {
-        if (cardConfirmandoExclusao === id) {
-          cardConfirmandoExclusao = null;
-          renderMural();
-        }
-      }, 3500);
-      return;
-    }
-    enviarAcaoMural({ action: 'DELETE', id: id });
-  }
-
-  document.getElementById('btnAtualizarBases').addEventListener('click', carregarTodasBases);
-  carregarTodasBases();
-</script>
-</body>
-</html>
+        '<button onclick="alternarStatusCard(\'' + c.id + '\', \'EM_PROCESSO\')" title="Marcar como Em Processo" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover

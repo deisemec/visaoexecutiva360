@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão Thayane — Cockpit Executivo DEI 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F1F5F9; color: #0F172A; }
+    .exec-card { background: #FFFFFF; border: 1px solid #E2E8F0; transition: all 0.2s ease; }
+    .exec-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.1); }
+
+    .ticker-track {
+      display: flex;
+      align-items: center;
+      gap: 1.75rem;
+      width: max-content;
+      animation: tickerTvScroll 65s linear infinite;
+    }
+    .ticker-wrapper:hover .ticker-track { animation-play-state: paused; }
+    @keyframes tickerTvScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+
+    @keyframes spinIcon {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .girando {
+      animation: spinIcon 0.85s linear infinite !important;
+      transform-origin: center;
+    }
+
+    .kanban-col { transition: background-color 0.2s ease, border-color 0.2s ease; }
+    .kanban-col.drag-over { background-color: #EFF6FF !important; border-color: #3B82F6 !important; }
+    .kanban-card { cursor: grab; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .kanban-card:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="p-3 md:p-6">
+
+  <!-- FAIXA 0: CABEÇALHO DA CHEFIA -->
+  <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 text-white rounded-2xl p-6 md:p-8 mb-6 shadow-lg border border-slate-800">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+          ★ Cockpit Executivo da Chefia • DEI SEMEC
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Gestão Thayane Freitas — Visão 360°</h1>
+        <p class="text-slate-300 text-xs md:text-sm mt-1 max-w-2xl">
+          Comando centralizado da Divisão de Educação Inclusiva: indicadores da rede, governança administrativa da equipe, memorandos, férias, formação e demandas jurídicas.
+        </p>
+      </div>
+
+      <!-- BOTÃO ATUALIZAR BASES -->
+      <div class="flex flex-col items-start md:items-end gap-1.5 shrink-0">
+        <button id="btnAtualizarBases" type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/20 text-emerald-300 text-xs font-bold tracking-wide shadow-sm transition cursor-pointer">
+          <svg id="iconSpinAtualizar" class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+          <span id="txtBtnAtualizar">Atualizar Bases</span>
+        </button>
+        <span id="statusApiThay" class="text-[11px] text-slate-300 font-medium">
+          Iniciando leitura...
+        </span>
+      </div>
+    </div>
+
+    <!-- FAIXA DINÂMICA ESTILO TV TICKER -->
+    <div class="mt-5 pt-4 border-t border-white/10">
+      <div class="bg-slate-950/70 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-3 overflow-hidden">
+        <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+          <span>Boletim DEI</span>
+        </span>
+        <div class="ticker-wrapper relative flex-1 overflow-hidden select-none">
+          <div id="tickerExecutivoTrack" class="ticker-track">
+            <span class="text-xs text-slate-300 font-medium">Conectando ao Monitoramento, MP-PI e Estudantes NEE & Libras...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAIXA 1: 4 KPIS MACRO AO VIVO -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-white/10">
+      <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Unidades na Rede</div>
+          <div id="thayUnidades" class="text-2xl md:text-3xl font-extrabold text-white mt-1">--</div>
+          <div class="text-[11px] text-blue-300 mt-0.5">Escolas e CMEIs mapeados</div>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-1.5 text-[11px] font-bold">
+          <span class="text-blue-200">Total PCD: <span id="thayTotalPCD" class="text-white">--</span></span>
+          <span class="text-white/20">|</span>
+          <span class="text-emerald-300">Total AEE: <span id="thayTotalAEE" class="text-white">--</span></span>
+        </div>
+      </div>
+
+      <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Demanda Total AAI</div>
+          <div id="thayAAI" class="text-2xl md:text-3xl font-extrabold text-white mt-1">--</div>
+        </div>
+        <div id="thayAAISub" class="text-[11px] text-indigo-300 mt-2">Manhã: -- | Tarde: --</div>
+      </div>
+
+      <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Salas AEE Ativas</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="thayAEE" class="text-2xl md:text-3xl font-extrabold text-emerald-400">--</span>
+            <span id="thayAEESem" class="text-[11px] font-bold text-amber-300">(-- s/ prof.)</span>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-300 mt-2">Cobertura especializada</div>
+      </div>
+
+      <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Alertas MP-PI / Judicial</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="thayMP" class="text-2xl md:text-3xl font-extrabold text-rose-400">--</span>
+            <span class="text-[11px] text-slate-300">em análise</span>
+          </div>
+        </div>
+        <div id="thayMPRes" class="text-[11px] text-emerald-300 mt-2">-- resolvidos</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 1: GOVERNANÇA INTERNA & CONTROLES ADMINISTRATIVOS DA CHEFIA -->
+  <div class="mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">1. Governança Interna & Controles da Equipe DEI</h2>
+      <span class="text-xs text-slate-500">Fluxo Administrativo & RH</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <a href="https://docs.google.com/spreadsheets/d/1ZEyNwcSAo4TINLKzmySL3vxggsiYzqF4SPI4Fmj7rTs/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-blue-600 flex flex-col justify-between group">
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xl">📑</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Expediente</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm group-hover:text-blue-700">Controle de Memorandos & Despachos SEI</h3>
+          <p class="text-xs text-slate-500 mt-1">Numeração oficial de memorandos de contratação AAI, processos SEI e despachos enviados.</p>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-blue-600 flex justify-between">
+          <span>Abrir Controle DEI</span><span>↗</span>
+        </div>
+      </a>
+
+      <a href="https://docs.google.com/spreadsheets/d/1ZEyNwcSAo4TINLKzmySL3vxggsiYzqF4SPI4Fmj7rTs/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-emerald-500 flex flex-col justify-between group">
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xl">🏖️</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Equipe DEI</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm group-hover:text-emerald-700">Controle de Férias & Escala Técnica</h3>
+          <p class="text-xs text-slate-500 mt-1">Períodos programados, saldos de dias e cobertura das técnicas e analistas da divisão.</p>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-emerald-600 flex justify-between">
+          <span>Consultar Férias</span><span>↗</span>
+        </div>
+      </a>
+
+      <a href="https://docs.google.com/spreadsheets/d/1ZEyNwcSAo4TINLKzmySL3vxggsiYzqF4SPI4Fmj7rTs/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-indigo-500 flex flex-col justify-between group">
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xl">📊</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">Produtividade</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm group-hover:text-indigo-700">Relatório Semanal & Superintendentes</h3>
+          <p class="text-xs text-slate-500 mt-1">Acompanhamento das entregas semanais por técnica e visitas conjuntas nas unidades.</p>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-indigo-600 flex justify-between">
+          <span>Ver Relatórios</span><span>↗</span>
+        </div>
+      </a>
+
+      <a href="https://docs.google.com/spreadsheets/d/1HVywh9Y_jkwxtFZEyFv3nhKxHGikrK7O/edit?usp=sharing&ouid=115179581410874308658&rtpof=true&sd=true" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-amber-500 flex flex-col justify-between group">
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xl">🎓</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800">Estágio CIEE</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm group-hover:text-amber-700">Vagas CIEE</h3>
+          <p class="text-xs text-slate-500 mt-1">Controle executivo de vagas CIEE disponíveis, lotações e encaminhamentos nas unidades.</p>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-amber-600 flex justify-between">
+          <span>Abrir Planilha CIEE</span><span>↗</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 2: MURAL KANBAN DE DIRETRIZES & RECADOS DA CHEFIA -->
+  <div class="mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">2. Mural de Diretrizes, Decisões & Recados da Semana</h2>
+      <span class="text-xs text-slate-500">Fluxo Kanban • Marque a caixa ou arraste o card entre colunas</span>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+        <div>
+          <h3 class="text-sm md:text-base font-bold text-slate-900">Quadro Operacional da Chefia (Novos → Em Processo → Concluídos)</h3>
+          <p class="text-[11px] text-slate-500">Tudo salvo automaticamente na nuvem da DEI.</p>
+        </div>
+        <div class="flex gap-1 bg-slate-100 p-1 rounded-xl self-start">
+          <button onclick="filtrarMural('TODOS', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
+          <button onclick="filtrarMural('URGENTE', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">🔴 Urgentes</button>
+          <button onclick="filtrarMural('SEMANA', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">📅 Semana</button>
+          <button onclick="filtrarMural('RECADO', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">💬 Recados</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-5">
+        <input type="hidden" id="editCardId" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mb-2.5">
+          <div>
+            <select id="cardCategoria" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-blue-600">
+              <option value="URGENTE">🔴 Urgente / Hoje</option>
+              <option value="SEMANA" selected>📅 Pauta da Semana</option>
+              <option value="RECADO">💬 Recado Geral</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <input type="text" id="cardTitulo" placeholder="Título da diretriz ou recado (ex: Prazo MP-PI Sexta-feira)..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600" />
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <textarea id="cardMensagem" rows="1" placeholder="Descrição, responsáveis ou encaminhamentos..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600 resize-y"></textarea>
+          <div class="flex items-center justify-end gap-2 shrink-0">
+            <button onclick="cancelarEdicao()" id="btnCancelarEdit" class="hidden px-3 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100 cursor-pointer">
+              Cancelar
+            </button>
+            <button onclick="salvarCardMural()" id="btnSalvarCard" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+              + Novo Card
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div id="colKanbanAtivo"
+             ondragover="permitirDrop(event, this)"
+             ondragleave="sairDrop(this)"
+             ondrop="soltarCard(event, 'ATIVO', this)"
+             class="kanban-col bg-slate-50/70 border border-dashed border-slate-300 rounded-xl p-3 flex flex-col min-h-[220px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-slate-200">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-blue-600"></span> Novos / Diretrizes
+            </span>
+            <span id="countColAtivo" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+          </div>
+          <div id="listColAtivo" class="space-y-2.5 flex-1"></div>
+        </div>
+
+        <div id="colKanbanProcesso"
+             ondragover="permitirDrop(event, this)"
+             ondragleave="sairDrop(this)"
+             ondrop="soltarCard(event, 'EM_PROCESSO', this)"
+             class="kanban-col bg-amber-50/30 border border-dashed border-amber-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-amber-200">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Em Processo
+            </span>
+            <span id="countColProcesso" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+          </div>
+          <div id="listColProcesso" class="space-y-2.5 flex-1"></div>
+        </div>
+
+        <div id="colKanbanConcluido"
+             ondragover="permitirDrop(event, this)"
+             ondragleave="sairDrop(this)"
+             ondrop="soltarCard(event, 'CONCLUIDO', this)"
+             class="kanban-col bg-emerald-50/30 border border-dashed border-emerald-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-emerald-200">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Concluídos
+            </span>
+            <span id="countColConcluido" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
+          </div>
+          <div id="listColConcluido" class="space-y-2.5 flex-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 3: RADAR DE ALERTAS & PENDÊNCIAS CRÍTICAS DA DIVISÃO -->
+  <div class="mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">3. Radar de Alertas & Pendências Críticas da Divisão</h2>
+      <span class="text-xs text-slate-500">Prioridades de Ação Imediata</span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <div class="bg-white border border-slate-200 border-l-4 border-l-rose-600 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Déficit AAI</span>
+            <span id="radarTotalVagasAAI" class="text-xs font-extrabold text-rose-600">-- vagas</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm mb-2">Maior Déficit de Auxiliares</h3>
+          <div id="radarListaVagasAAI" class="space-y-1.5 text-xs text-slate-600">
+            <div class="text-slate-400 italic">Analisando vagas abertas...</div>
+          </div>
+        </div>
+        <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-bold text-rose-600 hover:underline flex justify-between">
+          <span>Ver todas no Monitoramento</span><span>↗</span>
+        </a>
+      </div>
+
+      <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Salas AEE</span>
+            <span id="radarTotalSemProfAEE" class="text-xs font-extrabold text-amber-700">-- descobertas</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm mb-2">Salas AEE sem Professor</h3>
+          <div id="radarListaSemProfAEE" class="space-y-1.5 text-xs text-slate-600">
+            <div class="text-slate-400 italic">Verificando lotação AEE...</div>
+          </div>
+        </div>
+        <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-bold text-amber-700 hover:underline flex justify-between">
+          <span>Mapear cobertura AEE</span><span>↗</span>
+        </a>
+      </div>
+
+      <div class="bg-white border border-slate-200 border-l-4 border-l-indigo-600 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Surdez & Libras</span>
+            <span id="radarTotalSemTils" class="text-xs font-extrabold text-indigo-700">-- sem TILS</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm mb-2">Estudantes sem Intérprete</h3>
+          <div id="radarListaSemTils" class="space-y-1.5 text-xs text-slate-600">
+            <div class="text-slate-400 italic">Consultando base Libras...</div>
+          </div>
+        </div>
+        <a href="https://sites.google.com/view/gestaodeiformacao/estudantes-nee-libras" target="_blank" rel="noopener noreferrer" class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-bold text-indigo-700 hover:underline flex justify-between">
+          <span>Abrir Painel NEE & Libras</span><span>↗</span>
+        </a>
+      </div>
+
+      <div class="bg-white border border-slate-200 border-l-4 border-l-purple-600 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">MP-PI / Judicial</span>
+            <span id="radarTotalMP" class="text-xs font-extrabold text-purple-700">-- em análise</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm mb-2">Processos Pendentes</h3>
+          <div id="radarListaMP" class="space-y-1.5 text-xs text-slate-600">
+            <div class="text-slate-400 italic">Consultando demandas MP-PI...</div>
+          </div>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold">
+          <a href="https://sites.google.com/view/gestaodeiformacao/dashboard_mp" target="_blank" rel="noopener noreferrer" class="text-purple-700 hover:underline">
+            Dashboard MP-PI ↗
+          </a>
+          <a href="https://docs.google.com/spreadsheets/d/1Gpd4OZs8kZCi11sfdrxhQIArh8zbnU9WpAqqyo549h0/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-purple-700 hover:underline">
+            Planilha ↗
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SEÇÃO 4: PAINEL DE DIAGNÓSTICO & SAÚDE DA REDE POR EIXO TEMÁTICO -->
+  <div class="mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">4. Diagnóstico por Eixo Temático & Acesso Direto aos Painéis</h2>
+      <span class="text-xs text-slate-500">Indicadores Consolidados • Clique para abrir em nova aba</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-blue-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-base font-bold shrink-0">🎯</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-blue-700">Monitoramento</div>
+                <div class="text-[10px] text-slate-500">Sala de Situação • AAI & AEE</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-blue-600">↗</span>
+          </div>
+          <div id="eixoMonitoramentoStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            Sincronizando lotação e vagas...
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/estudantes-nee-libras" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-cyan-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-base font-bold shrink-0">🧩</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-cyan-700">Estudantes NEE & Libras</div>
+                <div class="text-[10px] text-slate-500">Censo GED • Surdez & TILS</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-cyan-600">↗</span>
+          </div>
+          <div id="eixoNeeLibrasStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            Sincronizando público-alvo...
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/central-operacional" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-indigo-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base font-bold shrink-0">🗄️</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-indigo-700">Central Operacional</div>
+                <div class="text-[10px] text-slate-500">Bases Técnicas Unificadas</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-indigo-600">↗</span>
+          </div>
+          <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            14 planilhas e controles ativos da divisão
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/forma%C3%A7%C3%A3o-2027" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base font-bold shrink-0">🎓</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-emerald-700">Formação 2027</div>
+                <div class="text-[10px] text-slate-500">Trilhas AEE, AAI, Libras & Gestão</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-emerald-600">↗</span>
+          </div>
+          <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            20+ cursos • Cronograma e turmas 2027
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/documentos-2027" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-amber-500 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base font-bold shrink-0">📜</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-amber-700">Documentos 2027</div>
+                <div class="text-[10px] text-slate-500">Portarias, PAEE/PEI & Protocolos</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-amber-600">↗</span>
+          </div>
+          <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            Modelos oficiais, fluxos e diretrizes DEI
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/atendimento-2027" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-purple-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-base font-bold shrink-0">📞</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-purple-700">Atendimento 2027</div>
+                <div class="text-[10px] text-slate-500">Disque Inclusão, Triagem & Agenda</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-purple-600">↗</span>
+          </div>
+          <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            Registro de demandas familiares e escolares
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/dashboard_mp" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-rose-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-base font-bold shrink-0">⚖️</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-rose-700">Dashboard MP-PI</div>
+                <div class="text-[10px] text-slate-500">Monitoramento Judicial & Prazos</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-rose-600">↗</span>
+          </div>
+          <div id="eixoMpStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            Sincronizando processos MP-PI...
+          </div>
+        </div>
+      </a>
+
+      <a href="https://sites.google.com/view/gestaodeiformacao/dashboard_super" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-sky-600 group">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base font-bold shrink-0">🧭</div>
+              <div>
+                <div class="font-bold text-slate-900 text-sm group-hover:text-sky-700">Dashboard Super</div>
+                <div class="text-[10px] text-slate-500">Visitas Superintendências & Zonas</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-sky-600">↗</span>
+          </div>
+          <div id="eixoSuperStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
+            Cobertura Norte, Sul, Leste, Sudeste e Rural
+          </div>
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+<script>
+  var API_URL = 'https://script.google.com/macros/s/AKfycby00XF4dX0my10DjVnZkdYqyK4fUBJgCh7O68bqcFi_yYCN-u8WaxsXh8WNp0cBT1YL/exec';
+  var API_URL_NEE_LIBRAS = 'https://script.google.com/macros/s/AKfycbyzkVRcEYAYWnWpOOvBOfkylfom4DS2GZAhefyATQrr7uXogd7o6ESoN_OEucp1i2-YVg/exec';
+  var API_URL_MP = 'https://script.google.com/macros/s/AKfycbw_3q61kLFt2CCjcFzWkpV3WPgRhIrdM26U1MkigT0b9bnaUdG4NR9l4Du56Ea9n9KH/exec';
+
+  var LISTA_CARDS = [];
+  var filtroMuralAtual = 'TODOS';
+  var cardConfirmandoExclusao = null;
+  var cardArrastadoId = null;
+
+  var dadosTickerMonitoramento = null;
+  var dadosTickerNee = null;
+  var dadosTickerSurdez = null;
+  var dadosDiretosMP = null;
+
+  function norm(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  }
+
+  function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(m) {
+      return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[m];
+    });
+  }
+
+  function setEstadoBotao(girando, textoStatus) {
+    var icon = document.getElementById('iconSpinAtualizar');
+    var txtBtn = document.getElementById('txtBtnAtualizar');
+    var st = document.getElementById('statusApiThay');
+    if (icon) {
+      if (girando) icon.classList.add('girando');
+      else icon.classList.remove('girando');
+    }
+    if (txtBtn) txtBtn.textContent = girando ? 'Atualizando...' : 'Atualizar Bases';
+    if (st && textoStatus) st.textContent = textoStatus;
+  }
+
+  function getJsonViaXhr(url, onOk, onErr) {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url + (url.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now(), true);
+      xhr.timeout = 15000;
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            var parsed = JSON.parse(xhr.responseText);
+            onOk(parsed);
+          } catch (e) {
+            if (onErr) onErr('Resposta não é JSON (verifique permissão "Qualquer pessoa")');
+          }
+        } else {
+          if (onErr) onErr('Erro HTTP ' + xhr.status);
+        }
+      };
+      xhr.ontimeout = function() {
+        if (onErr) onErr('Tempo esgotado');
+      };
+      xhr.onerror = function() {
+        if (onErr) onErr('Bloqueio de rede no iframe');
+      };
+      xhr.send();
+    } catch (e) {
+      if (onErr) onErr(e.message);
+    }
+  }
+
+  function aplicarDadosMPNaTela(payloadMP) {
+    if (!payloadMP || !payloadMP.kpis) return;
+    dadosDiretosMP = payloadMP;
+
+    var pendentes = Number(payloadMP.kpis.pendentes || 0);
+    var resolvidos = Number(payloadMP.kpis.resolvidos || 0);
+    var rankingUnidades = payloadMP.rankingUnidades || [];
+
+    document.getElementById('thayMP').textContent = pendentes.toLocaleString('pt-BR');
+    document.getElementById('thayMPRes').textContent = resolvidos.toLocaleString('pt-BR') + ' resolvidos';
+    document.getElementById('radarTotalMP').textContent = pendentes + ' em análise';
+
+    var elRadarLista = document.getElementById('radarListaMP');
+    if (elRadarLista) {
+      if (!rankingUnidades.length) {
+        elRadarLista.innerHTML = '<div class="text-emerald-700 font-semibold">✅ Sem processos pendentes na planilha MP-PI.</div>';
+      } else {
+        elRadarLista.innerHTML = rankingUnidades.slice(0, 3).map(function(item) {
+          var clsBox = item.urgentes > 0 ? 'bg-rose-50/90 border border-rose-200/70' : 'bg-purple-50/80';
+          var clsNum = item.urgentes > 0 ? 'text-rose-700' : 'text-purple-700';
+          var prefixo = item.urgentes > 0 ? '🚨 ' : '';
+          return '<div class="flex items-center justify-between gap-2 ' + clsBox + ' px-2.5 py-1.5 rounded-lg">' +
+            '<span class="font-semibold text-slate-800 truncate" title="' + escHtml(item.nome) + '">' + prefixo + escHtml(item.nome) + '</span>' +
+            '<span class="shrink-0 font-extrabold ' + clsNum + '">' + item.qtd + ' proc.</span>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    var elEixoMp = document.getElementById('eixoMpStat');
+    if (elEixoMp) {
+      elEixoMp.innerHTML = 'Em análise: <strong class="text-rose-600">' + pendentes + '</strong> • Resolvidos: <strong class="text-emerald-700">' + resolvidos + '</strong>';
+    }
+
+    atualizarTickerExecutivo();
+  }
+
+  function aplicarDadosMonitoramentoNaTela(payload) {
+    var k = payload.kpis || payload || {};
+    var escolas = payload.escolas || [];
+    var profsAEE = payload.professoresAEE || [];
+
+    document.getElementById('thayUnidades').textContent = (k.totalUnidades != null ? k.totalUnidades : 0).toLocaleString('pt-BR');
+    document.getElementById('thayTotalPCD').textContent = (k.totalAlunosNEE != null ? k.totalAlunosNEE : 0).toLocaleString('pt-BR');
+    document.getElementById('thayTotalAEE').textContent = (k.totalAlunosAEE != null ? k.totalAlunosAEE : 0).toLocaleString('pt-BR');
+    document.getElementById('thayAAI').textContent = (k.totalNecessidadeAAI != null ? k.totalNecessidadeAAI : 0).toLocaleString('pt-BR');
+    document.getElementById('thayAAISub').textContent = 'Manhã: ' + (k.totalAAIManha != null ? k.totalAAIManha : 0) + ' | Tarde: ' + (k.totalAAITarde != null ? k.totalAAITarde : 0);
+    document.getElementById('thayAEE').textContent = (k.salasAEEComProf != null ? k.salasAEEComProf : 0).toLocaleString('pt-BR');
+    document.getElementById('thayAEESem').textContent = '(' + (k.salasAEESemProf != null ? k.salasAEESemProf : 0) + ' s/ prof.)';
+
+    if (!dadosDiretosMP) {
+      document.getElementById('thayMP').textContent = (k.processosMPPendentes != null ? k.processosMPPendentes : 0).toLocaleString('pt-BR');
+      document.getElementById('thayMPRes').textContent = (k.processosMPResolvidos != null ? k.processosMPResolvidos : 0).toLocaleString('pt-BR') + ' resolvidos';
+    }
+
+    dadosTickerMonitoramento = k;
+    atualizarTickerExecutivo();
+
+    var comVagasAAI = escolas
+      .filter(function(e) { return e.vagas && Number(e.vagas.total) > 0; })
+      .sort(function(a, b) { return (Number(b.vagas.total) || 0) - (Number(a.vagas.total) || 0); });
+
+    var totalVagas = k.totalVagasAAI || comVagasAAI.reduce(function(acc, e) { return acc + (Number(e.vagas.total) || 0); }, 0);
+    document.getElementById('radarTotalVagasAAI').textContent = totalVagas.toLocaleString('pt-BR') + ' vagas (' + comVagasAAI.length + ' unid.)';
+
+    var elVagas = document.getElementById('radarListaVagasAAI');
+    if (!comVagasAAI.length) {
+      elVagas.innerHTML = '<div class="text-emerald-700 font-semibold">✅ Nenhuma vaga AAI em aberto.</div>';
+    } else {
+      elVagas.innerHTML = comVagasAAI.slice(0, 3).map(function(e) {
+        return '<div class="flex items-center justify-between gap-2 bg-rose-50/70 px-2.5 py-1.5 rounded-lg">' +
+          '<span class="font-semibold text-slate-800 truncate" title="' + escHtml(e.nome) + '">' + escHtml(e.nome) + '</span>' +
+          '<span class="shrink-0 font-extrabold text-rose-700">' + e.vagas.total + 'v</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    var semProfList = [];
+    var vistosSemProf = {};
+    profsAEE.forEach(function(p) {
+      var st = norm((p.status || '') + ' ' + (p.professor || ''));
+      if (st.indexOf('SEM PROFESSOR') !== -1 || st.indexOf('SEM PROF') !== -1) {
+        var nome = p.escolaNucleo || 'Unidade não identificada';
+        if (!vistosSemProf[nome]) {
+          vistosSemProf[nome] = true;
+          semProfList.push({ nome: nome, zona: p.zona || '' });
+        }
+      }
+    });
+
+    var qtdSemProf = k.salasAEESemProf || semProfList.length;
+    document.getElementById('radarTotalSemProfAEE').textContent = qtdSemProf + (qtdSemProf === 1 ? ' sala' : ' salas');
+
+    var elSemProf = document.getElementById('radarListaSemProfAEE');
+    if (!semProfList.length && qtdSemProf === 0) {
+      elSemProf.innerHTML = '<div class="text-emerald-700 font-semibold">✅ Todas as salas AEE com docente.</div>';
+    } else if (semProfList.length > 0) {
+      elSemProf.innerHTML = semProfList.slice(0, 3).map(function(item) {
+        return '<div class="flex items-center justify-between gap-2 bg-amber-50/80 px-2.5 py-1.5 rounded-lg">' +
+          '<span class="font-semibold text-slate-800 truncate" title="' + escHtml(item.nome) + '">' + escHtml(item.nome) + '</span>' +
+          '<span class="shrink-0 text-[10px] font-bold text-amber-800">' + (item.zona ? item.zona.replace('ZONA ', '') : 'AEE') + '</span>' +
+        '</div>';
+      }).join('');
+    } else {
+      elSemProf.innerHTML = '<div class="bg-amber-50/80 px-2.5 py-1.5 rounded-lg font-semibold text-amber-900">' + qtdSemProf + ' salas implantadas aguardando docente.</div>';
+    }
+
+    var eixoMon = document.getElementById('eixoMonitoramentoStat');
+    if (eixoMon) {
+      eixoMon.innerHTML = 'Lotados: <strong class="text-blue-700">' + (k.totalLotadosAAI || 0).toLocaleString('pt-BR') + '</strong> • Vagas: <strong class="text-rose-600">' + totalVagas.toLocaleString('pt-BR') + '</strong>';
+    }
+    var eixoSuper = document.getElementById('eixoSuperStat');
+    if (eixoSuper) {
+      eixoSuper.innerHTML = '<strong class="text-sky-700">' + (k.totalUnidades || 0) + '</strong> unidades mapeadas nas 5 superintendências';
+    }
+
+    if (Array.isArray(payload.mural)) {
+      LISTA_CARDS = payload.mural;
+      renderMural();
+    }
+  }
+
+  function atualizarTickerExecutivo() {
+    var track = document.getElementById('tickerExecutivoTrack');
+    if (!track) return;
+
+    var itens = [];
+
+    if (dadosTickerMonitoramento) {
+      var k = dadosTickerMonitoramento;
+      itens.push(
+        { setor: 'MONITORAMENTO', label: 'Unidades na Rede', valor: (k.totalUnidades || 0).toLocaleString('pt-BR'), cor: 'text-white' },
+        { setor: 'MONITORAMENTO', label: 'Total Estudantes NEE', valor: (k.totalAlunosNEE || 0).toLocaleString('pt-BR'), cor: 'text-sky-300' },
+        { setor: 'MONITORAMENTO', label: 'Atendimento AEE', valor: (k.totalAlunosAEE || 0).toLocaleString('pt-BR'), cor: 'text-emerald-300' },
+        { setor: 'MONITORAMENTO', label: 'Demanda Total AAI', valor: (k.totalNecessidadeAAI || 0).toLocaleString('pt-BR') + ' (M: ' + (k.totalAAIManha || 0) + ' | T: ' + (k.totalAAITarde || 0) + ')', cor: 'text-indigo-300' },
+        { setor: 'MONITORAMENTO', label: 'Salas AEE Ativas', valor: (k.salasAEEComProf || 0) + ' (' + (k.salasAEESemProf || 0) + ' s/ prof.)', cor: 'text-amber-300' }
+      );
+    }
+
+    if (dadosDiretosMP && dadosDiretosMP.kpis) {
+      itens.push({
+        setor: 'MP-PI / JUDICIAL',
+        label: 'Processos',
+        valor: dadosDiretosMP.kpis.pendentes + ' em análise (' + dadosDiretosMP.kpis.resolvidos + ' resolvidos)',
+        cor: 'text-rose-400'
+      });
+    } else if (dadosTickerMonitoramento) {
+      var km = dadosTickerMonitoramento;
+      itens.push({
+        setor: 'MP-PI / JUDICIAL',
+        label: 'Alertas',
+        valor: (km.processosMPPendentes || 0) + ' em análise (' + (km.processosMPResolvidos || 0) + ' resolvidos)',
+        cor: 'text-rose-400'
+      });
+    }
+
+    if (dadosTickerNee) {
+      var n = dadosTickerNee;
+      itens.push(
+        { setor: 'CENSO GED • NEE', label: 'Estudantes Únicos NEE', valor: (n.totalUnicos || 0).toLocaleString('pt-BR'), cor: 'text-blue-300' },
+        { setor: 'CENSO GED • NEE', label: 'Escolas (EM) / CMEIs', valor: (n.totalEM || 0).toLocaleString('pt-BR') + ' EM • ' + (n.totalCMEI || 0).toLocaleString('pt-BR') + ' CMEI', cor: 'text-cyan-300' },
+        { setor: 'CENSO GED • NEE', label: 'Múltiplas Condições', valor: (n.totalMultiplas || 0).toLocaleString('pt-BR'), cor: 'text-amber-300' }
+      );
+    }
+
+    if (dadosTickerSurdez) {
+      var s = dadosTickerSurdez;
+      itens.push(
+        { setor: 'SURDEZ & LIBRAS', label: 'Monitorados', valor: (s.totalEstudantes || 0).toLocaleString('pt-BR'), cor: 'text-indigo-300' },
+        { setor: 'SURDEZ & LIBRAS', label: 'Com Intérprete (TILS)', valor: (s.comTils || 0).toLocaleString('pt-BR') + ' (' + (s.totalInterpretesDistintos || 0) + ' TILS ativos)', cor: 'text-emerald-300' },
+        { setor: 'SURDEZ & LIBRAS', label: 'Sem Intérprete (Déficit)', valor: (s.semTils || 0).toLocaleString('pt-BR'), cor: 'text-rose-400' },
+        { setor: 'SURDEZ & LIBRAS', label: 'Projeto Bilíngue', valor: (s.bilingueSim || 0).toLocaleString('pt-BR'), cor: 'text-amber-300' }
+      );
+    }
+
+    if (!itens.length) return;
+
+    var htmlItens = itens.map(function(item) {
+      return '<div class="inline-flex items-center gap-2 text-xs whitespace-nowrap">' +
+        '<span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">' + item.setor + '</span>' +
+        '<span class="text-slate-300 font-medium">' + item.label + ':</span>' +
+        '<span class="font-extrabold ' + item.cor + '">' + item.valor + '</span>' +
+        '<span class="text-white/25 ml-2">•</span>' +
+      '</div>';
+    }).join('');
+
+    track.innerHTML = htmlItens + htmlItens;
+  }
+
+  function renderRadarEEixosNeeLibras(raiz) {
+    var n = raiz.nee || {};
+    var s = raiz.surdez || {};
+
+    var semTils = s.semTils || 0;
+    var comTils = s.comTils || 0;
+    var totalSurdez = s.totalEstudantes || 0;
+    document.getElementById('radarTotalSemTils').textContent = semTils + ' sem TILS';
+
+    var elTils = document.getElementById('radarListaSemTils');
+    if (elTils) {
+      elTils.innerHTML =
+        '<div class="flex items-center justify-between bg-indigo-50/80 px-2.5 py-1.5 rounded-lg">' +
+          '<span class="font-semibold text-slate-700">Estudantes Surdos/DA:</span>' +
+          '<span class="font-extrabold text-slate-900">' + totalSurdez + '</span>' +
+        '</div>' +
+        '<div class="flex items-center justify-between bg-emerald-50/80 px-2.5 py-1.5 rounded-lg">' +
+          '<span class="font-semibold text-slate-700">Com Intérprete (TILS):</span>' +
+          '<span class="font-extrabold text-emerald-700">' + comTils + ' (' + (s.totalInterpretesDistintos || 0) + ' prof.)</span>' +
+        '</div>' +
+        '<div class="flex items-center justify-between bg-rose-50/80 px-2.5 py-1.5 rounded-lg">' +
+          '<span class="font-semibold text-slate-700">Aguardando TILS:</span>' +
+          '<span class="font-extrabold text-rose-600">' + semTils + '</span>' +
+        '</div>';
+    }
+
+    var eixoNee = document.getElementById('eixoNeeLibrasStat');
+    if (eixoNee) {
+      eixoNee.innerHTML = 'NEE Únicos: <strong class="text-cyan-700">' + (n.totalUnicos || 0).toLocaleString('pt-BR') + '</strong> • TILS ativos: <strong class="text-emerald-700">' + (s.totalInterpretesDistintos || 0) + '</strong>';
+    }
+  }
+
+  function carregarTodasBases() {
+    var pendentes = 3;
+    var sucessos = 0;
+    var ultimoErro = '';
+
+    setEstadoBotao(true, 'Sincronizando bases da DEI...');
+
+    function concluirUma(ok, erroMsg) {
+      pendentes--;
+      if (ok) sucessos++;
+      else if (erroMsg) ultimoErro = erroMsg;
+
+      if (pendentes <= 0) {
+        var agora = new Date();
+        var hh = String(agora.getHours()).padStart(2, '0');
+        var mm = String(agora.getMinutes()).padStart(2, '0');
+        if (sucessos > 0) {
+          setEstadoBotao(false, 'Bases sincronizadas às ' + hh + ':' + mm);
+        } else {
+          setEstadoBotao(false, 'Erro: ' + (ultimoErro || 'sem conexão'));
+        }
+      }
+    }
+
+    // 1. API MP-PI
+    getJsonViaXhr(API_URL_MP, function(json) {
+      if (json && json.status === 'ok') {
+        aplicarDadosMPNaTela(json);
+        concluirUma(true);
+      } else {
+        concluirUma(false, json && json.message ? json.message : 'MP-PI inválido');
+      }
+    }, function(err) {
+      concluirUma(false, err);
+    });
+
+    // 2. API Monitoramento
+    getJsonViaXhr(API_URL, function(json) {
+      var payload = json.data || json.dados || json;
+      if (payload && (payload.kpis || payload.totalUnidades !== undefined)) {
+        aplicarDadosMonitoramentoNaTela(payload);
+        concluirUma(true);
+      } else {
+        concluirUma(false, 'Monitoramento vazio');
+      }
+    }, function(err) {
+      concluirUma(false, err);
+    });
+
+    // 3. API NEE & Libras
+    getJsonViaXhr(API_URL_NEE_LIBRAS, function(json) {
+      var raiz = json.dados || json.data || json;
+      if (raiz) {
+        if (raiz.nee) dadosTickerNee = raiz.nee;
+        if (raiz.surdez) dadosTickerSurdez = raiz.surdez;
+        atualizarTickerExecutivo();
+        renderRadarEEixosNeeLibras(raiz);
+        concluirUma(true);
+      } else {
+        concluirUma(false);
+      }
+    }, function(err) {
+      concluirUma(false, err);
+    });
+  }
+
+  function filtrarMural(cat, btn) {
+    filtroMuralAtual = cat;
+    var botoes = document.querySelectorAll('.btn-mural');
+    for (var i = 0; i < botoes.length; i++) {
+      botoes[i].className = 'btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer';
+    }
+    btn.className = 'btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer';
+    renderMural();
+  }
+
+  function iniciarArraste(ev, id) {
+    cardArrastadoId = id;
+    ev.dataTransfer.setData('text/plain', id);
+  }
+
+  function permitirDrop(ev, colEl) {
+    ev.preventDefault();
+    colEl.classList.add('drag-over');
+  }
+
+  function sairDrop(colEl) {
+    colEl.classList.remove('drag-over');
+  }
+
+  function soltarCard(ev, novoStatus, colEl) {
+    ev.preventDefault();
+    colEl.classList.remove('drag-over');
+    var id = ev.dataTransfer.getData('text/plain') || cardArrastadoId;
+    cardArrastadoId = null;
+    if (!id) return;
+    var card = LISTA_CARDS.find(function(x) { return x.id === id; });
+    if (card && card.status !== novoStatus) {
+      alternarStatusCard(id, novoStatus);
+    }
+  }
+
+  function renderCardKanban(c) {
+    var estilos = {
+      URGENTE: { borda: 'border-l-4 border-l-rose-500 bg-white', badge: 'bg-rose-100 text-rose-800', label: '🔴 Urgente' },
+      SEMANA:  { borda: 'border-l-4 border-l-blue-600 bg-white', badge: 'bg-blue-100 text-blue-800', label: '📅 Semana' },
+      RECADO:  { borda: 'border-l-4 border-l-emerald-500 bg-white', badge: 'bg-emerald-100 text-emerald-800', label: '💬 Recado' }
+    };
+
+    var st = estilos[c.categoria] || estilos.SEMANA;
+    var statusAtual = c.status || 'ATIVO';
+    var isAtivo = statusAtual === 'ATIVO';
+    var isProcesso = statusAtual === 'EM_PROCESSO';
+    var isConcluido = statusAtual === 'CONCLUIDO';
+    var aguardandoConfirmacao = cardConfirmandoExclusao === c.id;
+
+    var acaoCheckboxHtml = '';
+    if (isAtivo) {
+      acaoCheckboxHtml =
+        '<button onclick="alternarStatusCard(\'' + c.id + '\', \'EM_PROCESSO\')" title="Marcar como Em Processo" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer group">' +
+          '<span class="w-3.5 h-3.5 rounded-[3px] border-2 border-amber-500 bg-white group-hover:bg-amber-100 inline-flex items-center justify-center transition"></span>' +
+          '<span>Em processo</span>' +
+        '</button>';
+    } else if (isProcesso) {
+      acaoCheckboxHtml =
+        '<div class="flex items-center gap-2">' +
+          '<button onclick="alternarStatusCard(\'' + c.id + '\', \'CONCLUIDO\')" title="Concluir demanda" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer group">' +
+            '<span class="w-3.5 h-3.5 rounded-[3px] border-2 border-emerald-600 bg-amber-100 group-hover:bg-emerald-500 group-hover:text-white inline-flex items-center justify-center text-[9px] font-extrabold transition">✓</span>' +
+            '<span>Concluir</span>' +
+          '</button>' +
+          '<button onclick="alternarStatusCard(\'' + c.id + '\', \'ATIVO\')" title="Voltar para Novos" class="text-[10px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer">↩ Novo</button>' +
+        '</div>';
+    } else {
+      acaoCheckboxHtml =
+        '<button onclick="alternarStatusCard(\'' + c.id + '\', \'EM_PROCESSO\')" title="Reabrir" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer">' +
+          '<span class="w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center text-[9px] font-extrabold">✓</span>' +
+          '<span>↩ Reabrir</span>' +
+        '</button>';
+    }
+
+    return '<div draggable="true" ondragstart="iniciarArraste(event, \'' + c.id + '\')" class="kanban-card border border-slate-200 ' + st.borda + ' rounded-lg p-3 shadow-2xs flex flex-col justify-between ' + (isConcluido ? 'opacity-70 bg-slate-50' : '') + '">' +
+      '<div>' +
+        '<div class="flex items-center justify-between gap-1.5 mb-1.5">' +
+          '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ' + st.badge + '">' + st.label + '</span>' +
+          '<span class="text-[9px] text-slate-400 font-medium">' + escHtml(c.data || '') + '</span>' +
+        '</div>' +
+        '<h4 class="font-bold text-slate-900 text-xs leading-snug ' + (isConcluido ? 'line-through text-slate-500' : '') + '">' + escHtml(c.titulo) + '</h4>' +
+        '<p class="text-[11px] text-slate-600 mt-1 whitespace-pre-line leading-relaxed">' + escHtml(c.mensagem) + '</p>' +
+      '</div>' +
+      '<div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">' +
+        acaoCheckboxHtml +
+        '<div class="flex items-center gap-2 text-[10px] font-semibold shrink-0">' +
+          '<button onclick="prepararEdicao(\'' + c.id + '\')" class="text-blue-600 hover:underline cursor-pointer">Editar</button>' +
+          '<button onclick="excluirCard(\'' + c.id + '\')" class="' + (aguardandoConfirmacao ? 'bg-rose-600 text-white px-1.5 py-0.5 rounded font-bold' : 'text-rose-500 hover:underline') + ' cursor-pointer transition">' +
+            (aguardandoConfirmacao ? 'Confirmar?' : 'Excluir') +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderMural() {
+    var filtrados = LISTA_CARDS.filter(function(c) { return filtroMuralAtual === 'TODOS' || c.categoria === filtroMuralAtual; });
+    var novos = filtrados.filter(function(c) { return !c.status || c.status === 'ATIVO'; });
+    var emProcesso = filtrados.filter(function(c) { return c.status === 'EM_PROCESSO'; });
+    var concluidos = filtrados.filter(function(c) { return c.status === 'CONCLUIDO'; });
+
+    document.getElementById('countColAtivo').textContent = novos.length;
+    document.getElementById('countColProcesso').textContent = emProcesso.length;
+    document.getElementById('countColConcluido').textContent = concluidos.length;
+
+    document.getElementById('listColAtivo').innerHTML = novos.length
+      ? novos.map(renderCardKanban).join('')
+      : '<div class="text-center py-6 text-[11px] text-slate-400 italic">Nenhum card novo.</div>';
+
+    document.getElementById('listColProcesso').innerHTML = emProcesso.length
+      ? emProcesso.map(renderCardKanban).join('')
+      : '<div class="text-center py-6 text-[11px] text-amber-700/60 italic">Marque ou arraste um card para cá.</div>';
+
+    document.getElementById('listColConcluido').innerHTML = concluidos.length
+      ? concluidos.map(renderCardKanban).join('')
+      : '<div class="text-center py-6 text-[11px] text-emerald-700/60 italic">Nenhum card concluído ainda.</div>';
+  }
+
+  function enviarAcaoMural(payload) {
+    var btn = document.getElementById('btnSalvarCard');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', API_URL, true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      btn.disabled = false;
+      btn.textContent = '+ Novo Card';
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var json = JSON.parse(xhr.responseText);
+          if (json.status === 'ok') {
+            LISTA_CARDS = json.cards || [];
+            cardConfirmandoExclusao = null;
+            renderMural();
+          }
+        } catch (e) {}
+      }
+    };
+    xhr.send(JSON.stringify(payload));
+  }
+
+  function salvarCardMural() {
+    var id = document.getElementById('editCardId').value;
+    var categoria = document.getElementById('cardCategoria').value;
+    var titulo = document.getElementById('cardTitulo').value.trim();
+    var mensagem = document.getElementById('cardMensagem').value.trim();
+    if (!titulo || !mensagem) return;
+
+    enviarAcaoMural({
+      action: id ? 'UPDATE' : 'CREATE',
+      id: id,
+      categoria: categoria,
+      titulo: titulo,
+      mensagem: mensagem
+    });
+    cancelarEdicao();
+  }
+
+  function prepararEdicao(id) {
+    var c = LISTA_CARDS.find(function(x) { return x.id === id; });
+    if (!c) return;
+    document.getElementById('editCardId').value = c.id;
+    document.getElementById('cardCategoria').value = c.categoria;
+    document.getElementById('cardTitulo').value = c.titulo;
+    document.getElementById('cardMensagem').value = c.mensagem;
+    document.getElementById('btnSalvarCard').textContent = 'Salvar Edição';
+    document.getElementById('btnCancelarEdit').classList.remove('hidden');
+    document.getElementById('cardTitulo').focus();
+  }
+
+  function cancelarEdicao() {
+    document.getElementById('editCardId').value = '';
+    document.getElementById('cardTitulo').value = '';
+    document.getElementById('cardMensagem').value = '';
+    document.getElementById('btnSalvarCard').textContent = '+ Novo Card';
+    document.getElementById('btnCancelarEdit').classList.add('hidden');
+  }
+
+  function alternarStatusCard(id, novoStatus) {
+    var idx = LISTA_CARDS.findIndex(function(x) { return x.id === id; });
+    if (idx !== -1) {
+      LISTA_CARDS[idx].status = novoStatus;
+      renderMural();
+    }
+    enviarAcaoMural({ action: 'STATUS', id: id, status: novoStatus });
+  }
+
+  function excluirCard(id) {
+    if (cardConfirmandoExclusao !== id) {
+      cardConfirmandoExclusao = id;
+      renderMural();
+      setTimeout(function() {
+        if (cardConfirmandoExclusao === id) {
+          cardConfirmandoExclusao = null;
+          renderMural();
+        }
+      }, 3500);
+      return;
+    }
+    enviarAcaoMural({ action: 'DELETE', id: id });
+  }
+
+  document.getElementById('btnAtualizarBases').addEventListener('click', carregarTodasBases);
+  carregarTodasBases();
+</script>
+</body>
+</html>

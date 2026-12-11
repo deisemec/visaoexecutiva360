@@ -127,9 +127,10 @@
       <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
         <div>
           <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Alertas MP-PI / Judicial</div>
-          <div class="flex items-baseline gap-2 mt-1">
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1">
             <span id="thayMP" class="text-2xl md:text-3xl font-extrabold text-rose-400">--</span>
             <span class="text-[11px] text-slate-300">em análise</span>
+            <span id="thayMPPendentes" class="text-[11px] font-bold text-amber-300">• -- pendentes</span>
           </div>
         </div>
         <div id="thayMPRes" class="text-[11px] text-emerald-300 mt-2">-- resolvidos</div>
@@ -343,9 +344,9 @@
         <div>
           <div class="flex items-center justify-between mb-2">
             <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">MP-PI / Judicial</span>
-            <span id="radarTotalMP" class="text-xs font-extrabold text-purple-700">-- em análise</span>
+            <span id="radarTotalMP" class="text-xs font-extrabold text-purple-700">-- ativos</span>
           </div>
-          <h3 class="font-bold text-slate-900 text-sm mb-2">Processos Pendentes</h3>
+          <h3 class="font-bold text-slate-900 text-sm mb-2">Em Análise & Pendentes</h3>
           <div id="radarListaMP" class="space-y-1.5 text-xs text-slate-600">
             <div class="text-slate-400 italic">Consultando demandas MP-PI...</div>
           </div>
@@ -589,28 +590,38 @@
     if (!payloadMP || !payloadMP.kpis) return;
     dadosDiretosMP = payloadMP;
 
-    const pendentes = Number(payloadMP.kpis.pendentes || 0);
+    // Compatível tanto com o novo script (emAnalise + pendentes) quanto com retorno anterior
+    const emAnalise = Number(payloadMP.kpis.emAnalise != null ? payloadMP.kpis.emAnalise : (payloadMP.kpis.pendentes || 0));
+    const pendentes = Number(payloadMP.kpis.emAnalise != null ? (payloadMP.kpis.pendentes || 0) : 0);
+    const ativosTotal = emAnalise + pendentes;
     const resolvidos = Number(payloadMP.kpis.resolvidos || 0);
     const rankingUnidades = payloadMP.rankingUnidades || [];
 
-    document.getElementById("thayMP").textContent = pendentes.toLocaleString("pt-BR");
+    document.getElementById("thayMP").textContent = emAnalise.toLocaleString("pt-BR");
+    document.getElementById("thayMPPendentes").textContent = "• " + pendentes.toLocaleString("pt-BR") + " pendentes";
     document.getElementById("thayMPRes").textContent = resolvidos.toLocaleString("pt-BR") + " resolvidos";
-    document.getElementById("radarTotalMP").textContent = pendentes + " em análise";
+    document.getElementById("radarTotalMP").textContent = emAnalise + " análise • " + pendentes + " pend.";
 
     const elRadarLista = document.getElementById("radarListaMP");
     if (elRadarLista) {
       elRadarLista.innerHTML = "";
       if (!rankingUnidades.length) {
-        elRadarLista.appendChild(el("div", "text-emerald-700 font-semibold", "Sem processos pendentes na planilha MP-PI."));
+        elRadarLista.appendChild(el("div", "text-emerald-700 font-semibold", "Sem processos em análise ou pendentes."));
       } else {
         rankingUnidades.slice(0, 3).forEach(function(item) {
-          const clsBox = item.urgentes > 0 ? "bg-rose-50/90 border border-rose-200/70" : "bg-purple-50/80";
-          const clsNum = item.urgentes > 0 ? "text-rose-700" : "text-purple-700";
-          const prefixo = item.urgentes > 0 ? "🚨 " : "";
+          const isUrg = item.urgentes > 0;
+          const isOnlyPend = !isUrg && (item.pendentes || 0) > 0 && !(item.emAnalise > 0);
+          const clsBox = isUrg
+            ? "bg-rose-50/90 border border-rose-200/70"
+            : (isOnlyPend ? "bg-amber-50/80 border border-amber-200/70" : "bg-purple-50/80");
+          const clsNum = isUrg ? "text-rose-700" : (isOnlyPend ? "text-amber-800" : "text-purple-700");
+          const prefixo = isUrg ? "🚨 " : "";
+          const badgeTxt = isOnlyPend ? "pend." : (item.emAnalise > 0 && item.pendentes > 0 ? "anál./pend." : "análise");
+
           const row = el("div", "flex items-center justify-between gap-2 " + clsBox + " px-2.5 py-1.5 rounded-lg");
           const spanNome = el("span", "font-semibold text-slate-800 truncate", prefixo + (item.nome || ""));
           spanNome.title = item.nome || "";
-          const spanQtd = el("span", "shrink-0 font-extrabold " + clsNum, item.qtd + " proc.");
+          const spanQtd = el("span", "shrink-0 font-extrabold " + clsNum, item.qtd + " " + badgeTxt);
           row.appendChild(spanNome);
           row.appendChild(spanQtd);
           elRadarLista.appendChild(row);
@@ -620,7 +631,7 @@
 
     const elEixoMp = document.getElementById("eixoMpStat");
     if (elEixoMp) {
-      elEixoMp.textContent = "Em análise: " + pendentes + " • Resolvidos: " + resolvidos;
+      elEixoMp.textContent = "Análise: " + emAnalise + " • Pendentes: " + pendentes + " • Resolvidos: " + resolvidos;
     }
 
     atualizarTickerExecutivo();
@@ -641,6 +652,7 @@
 
     if (!dadosDiretosMP) {
       document.getElementById("thayMP").textContent = (k.processosMPPendentes != null ? k.processosMPPendentes : 0).toLocaleString("pt-BR");
+      document.getElementById("thayMPPendentes").textContent = "";
       document.getElementById("thayMPRes").textContent = (k.processosMPResolvidos != null ? k.processosMPResolvidos : 0).toLocaleString("pt-BR") + " resolvidos";
     }
 
@@ -737,10 +749,13 @@
     }
 
     if (dadosDiretosMP && dadosDiretosMP.kpis) {
+      const emAn = Number(dadosDiretosMP.kpis.emAnalise != null ? dadosDiretosMP.kpis.emAnalise : (dadosDiretosMP.kpis.pendentes || 0));
+      const pend = Number(dadosDiretosMP.kpis.emAnalise != null ? (dadosDiretosMP.kpis.pendentes || 0) : 0);
+      const res = Number(dadosDiretosMP.kpis.resolvidos || 0);
       itens.push({
         setor: "MP-PI / JUDICIAL",
-        label: "Processos",
-        valor: dadosDiretosMP.kpis.pendentes + " em análise (" + dadosDiretosMP.kpis.resolvidos + " resolvidos)",
+        label: "Status",
+        valor: emAn + " em análise • " + pend + " pendentes (" + res + " resolvidos)",
         cor: "text-rose-400"
       });
     } else if (dadosTickerMonitoramento) {

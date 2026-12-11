@@ -24,6 +24,15 @@
       100% { transform: translateX(-50%); }
     }
 
+    @keyframes girarBotao {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .girando-agora {
+      animation: girarBotao 0.8s linear infinite;
+      transform-origin: center;
+    }
+
     .kanban-col { transition: background-color 0.2s ease, border-color 0.2s ease; }
     .kanban-col.drag-over { background-color: #EFF6FF !important; border-color: #3B82F6 !important; }
     .kanban-card { cursor: grab; transition: transform 0.15s ease, box-shadow 0.15s ease; }
@@ -58,10 +67,13 @@
           <span id="txtBtnAtualizar">Atualizar Bases</span>
         </button>
         <span id="statusApiThay" class="text-[11px] text-slate-300 font-medium">
-          Iniciando leitura...
+          Aguardando inicialização...
         </span>
       </div>
     </div>
+
+    <!-- CAIXA DE DIAGNÓSTICO DE ERRO (SÓ APARECE SE ALGUMA API FALHAR) -->
+    <div id="boxErroDiagnostico" class="hidden mt-4 bg-rose-950/90 border border-rose-500/50 text-rose-200 text-xs rounded-xl px-4 py-2.5"></div>
 
     <!-- FAIXA DINÂMICA ESTILO TV TICKER -->
     <div class="mt-5 pt-4 border-t border-white/10">
@@ -519,72 +531,70 @@
   </div>
 
 <script>
-  var API_URL = 'https://script.google.com/macros/s/AKfycby00XF4dX0my10DjVnZkdYqyK4fUBJgCh7O68bqcFi_yYCN-u8WaxsXh8WNp0cBT1YL/exec';
-  var API_URL_NEE_LIBRAS = 'https://script.google.com/macros/s/AKfycbyzkVRcEYAYWnWpOOvBOfkylfom4DS2GZAhefyATQrr7uXogd7o6ESoN_OEucp1i2-YVg/exec';
-  var API_URL_MP = 'https://script.google.com/macros/s/AKfycbw_3q61kLFt2CCjcFzWkpV3WPgRhIrdM26U1MkigT0b9bnaUdG4NR9l4Du56Ea9n9KH/exec';
+  const API_URL = "https://script.google.com/macros/s/AKfycby00XF4dX0my10DjVnZkdYqyK4fUBJgCh7O68bqcFi_yYCN-u8WaxsXh8WNp0cBT1YL/exec";
+  const API_URL_NEE_LIBRAS = "https://script.google.com/macros/s/AKfycbyzkVRcEYAYWnWpOOvBOfkylfom4DS2GZAhefyATQrr7uXogd7o6ESoN_OEucp1i2-YVg/exec";
+  const API_URL_MP = "https://script.google.com/macros/s/AKfycbw_3q61kLFt2CCjcFzWkpV3WPgRhIrdM26U1MkigT0b9bnaUdG4NR9l4Du56Ea9n9KH/exec";
 
-  var LISTA_CARDS = [];
-  var filtroMuralAtual = 'TODOS';
-  var cardConfirmandoExclusao = null;
-  var cardArrastadoId = null;
+  let LISTA_CARDS = [];
+  let filtroMuralAtual = "TODOS";
+  let cardConfirmandoExclusao = null;
+  let cardArrastadoId = null;
 
-  var dadosTickerMonitoramento = null;
-  var dadosTickerNee = null;
-  var dadosTickerSurdez = null;
-  var dadosDiretosMP = null;
+  let dadosTickerMonitoramento = null;
+  let dadosTickerNee = null;
+  let dadosTickerSurdez = null;
+  let dadosDiretosMP = null;
 
   function norm(s) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
   }
 
   function escHtml(v) {
-    return String(v == null ? '' : v)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"')
-      .replace(/'/g, ''');
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
+  }
+
+  function mostrarErroNaTela(msg) {
+    const box = document.getElementById("boxErroDiagnostico");
+    if (!box) return;
+    box.classList.remove("hidden");
+    box.innerHTML = "<strong>Diagnóstico:</strong> " + escHtml(msg);
+  }
+
+  function limparErroNaTela() {
+    const box = document.getElementById("boxErroDiagnostico");
+    if (box) box.classList.add("hidden");
   }
 
   function setEstadoBotao(girando, textoStatus) {
-    var icon = document.getElementById('iconSpinAtualizar');
-    var txtBtn = document.getElementById('txtBtnAtualizar');
-    var st = document.getElementById('statusApiThay');
+    const icon = document.getElementById("iconSpinAtualizar");
+    const txtBtn = document.getElementById("txtBtnAtualizar");
+    const st = document.getElementById("statusApiThay");
     if (icon) {
-      if (girando) icon.classList.add('animate-spin');
-      else icon.classList.remove('animate-spin');
+      if (girando) icon.classList.add("girando-agora");
+      else icon.classList.remove("girando-agora");
     }
-    if (txtBtn) txtBtn.textContent = girando ? 'Atualizando...' : 'Atualizar Bases';
+    if (txtBtn) txtBtn.textContent = girando ? "Atualizando..." : "Atualizar Bases";
     if (st && textoStatus) st.textContent = textoStatus;
   }
 
-  function getJsonViaXhr(url, onOk, onErr) {
+  async function fetchJsonSeguro(url, nomeApi) {
+    const sep = url.indexOf("?") === -1 ? "?" : "&";
+    const resp = await fetch(url + sep + "t=" + Date.now(), {
+      method: "GET",
+      redirect: "follow"
+    });
+    if (!resp.ok) {
+      throw new Error(nomeApi + ": HTTP " + resp.status);
+    }
+    const texto = await resp.text();
     try {
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', url + (url.indexOf('?') === -1 ? '?t=' : '&t=') + Date.now(), true);
-      xhr.timeout = 20000;
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4) return;
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            var parsed = JSON.parse(xhr.responseText);
-            onOk(parsed);
-          } catch (e) {
-            if (onErr) onErr('Retorno inválido');
-          }
-        } else {
-          if (onErr) onErr('HTTP ' + xhr.status);
-        }
-      };
-      xhr.ontimeout = function() {
-        if (onErr) onErr('Tempo esgotado');
-      };
-      xhr.onerror = function() {
-        if (onErr) onErr('Erro de rede');
-      };
-      xhr.send();
+      return JSON.parse(texto);
     } catch (e) {
-      if (onErr) onErr(e.message);
+      throw new Error(nomeApi + ": Retorno não é JSON (verifique se a implantação está como Qualquer pessoa)");
     }
   }
 
@@ -592,116 +602,116 @@
     if (!payloadMP || !payloadMP.kpis) return;
     dadosDiretosMP = payloadMP;
 
-    var pendentes = Number(payloadMP.kpis.pendentes || 0);
-    var resolvidos = Number(payloadMP.kpis.resolvidos || 0);
-    var rankingUnidades = payloadMP.rankingUnidades || [];
+    const pendentes = Number(payloadMP.kpis.pendentes || 0);
+    const resolvidos = Number(payloadMP.kpis.resolvidos || 0);
+    const rankingUnidades = payloadMP.rankingUnidades || [];
 
-    document.getElementById('thayMP').textContent = pendentes.toLocaleString('pt-BR');
-    document.getElementById('thayMPRes').textContent = resolvidos.toLocaleString('pt-BR') + ' resolvidos';
-    document.getElementById('radarTotalMP').textContent = pendentes + ' em análise';
+    document.getElementById("thayMP").textContent = pendentes.toLocaleString("pt-BR");
+    document.getElementById("thayMPRes").textContent = resolvidos.toLocaleString("pt-BR") + " resolvidos";
+    document.getElementById("radarTotalMP").textContent = pendentes + " em análise";
 
-    var elRadarLista = document.getElementById('radarListaMP');
+    const elRadarLista = document.getElementById("radarListaMP");
     if (elRadarLista) {
       if (!rankingUnidades.length) {
-        elRadarLista.innerHTML = '<div class="text-emerald-700 font-semibold">✅ Sem processos pendentes na planilha MP-PI.</div>';
+        elRadarLista.innerHTML = "<div class='text-emerald-700 font-semibold'>✅ Sem processos pendentes na planilha MP-PI.</div>";
       } else {
         elRadarLista.innerHTML = rankingUnidades.slice(0, 3).map(function(item) {
-          var clsBox = item.urgentes > 0 ? 'bg-rose-50/90 border border-rose-200/70' : 'bg-purple-50/80';
-          var clsNum = item.urgentes > 0 ? 'text-rose-700' : 'text-purple-700';
-          var prefixo = item.urgentes > 0 ? '🚨 ' : '';
-          return '<div class="flex items-center justify-between gap-2 ' + clsBox + ' px-2.5 py-1.5 rounded-lg">' +
-            '<span class="font-semibold text-slate-800 truncate" title="' + escHtml(item.nome) + '">' + prefixo + escHtml(item.nome) + '</span>' +
-            '<span class="shrink-0 font-extrabold ' + clsNum + '">' + item.qtd + ' proc.</span>' +
-          '</div>';
-        }).join('');
+          const clsBox = item.urgentes > 0 ? "bg-rose-50/90 border border-rose-200/70" : "bg-purple-50/80";
+          const clsNum = item.urgentes > 0 ? "text-rose-700" : "text-purple-700";
+          const prefixo = item.urgentes > 0 ? "🚨 " : "";
+          return "<div class='flex items-center justify-between gap-2 " + clsBox + " px-2.5 py-1.5 rounded-lg'>" +
+            "<span class='font-semibold text-slate-800 truncate' title='" + escHtml(item.nome) + "'>" + prefixo + escHtml(item.nome) + "</span>" +
+            "<span class='shrink-0 font-extrabold " + clsNum + "'>" + item.qtd + " proc.</span>" +
+          "</div>";
+        }).join("");
       }
     }
 
-    var elEixoMp = document.getElementById('eixoMpStat');
+    const elEixoMp = document.getElementById("eixoMpStat");
     if (elEixoMp) {
-      elEixoMp.innerHTML = 'Em análise: <strong class="text-rose-600">' + pendentes + '</strong> • Resolvidos: <strong class="text-emerald-700">' + resolvidos + '</strong>';
+      elEixoMp.innerHTML = "Em análise: <strong class='text-rose-600'>" + pendentes + "</strong> • Resolvidos: <strong class='text-emerald-700'>" + resolvidos + "</strong>";
     }
 
     atualizarTickerExecutivo();
   }
 
   function aplicarDadosMonitoramentoNaTela(payload) {
-    var k = payload.kpis || payload || {};
-    var escolas = payload.escolas || [];
-    var profsAEE = payload.professoresAEE || [];
+    const k = payload.kpis || payload || {};
+    const escolas = payload.escolas || [];
+    const profsAEE = payload.professoresAEE || [];
 
-    document.getElementById('thayUnidades').textContent = (k.totalUnidades != null ? k.totalUnidades : 0).toLocaleString('pt-BR');
-    document.getElementById('thayTotalPCD').textContent = (k.totalAlunosNEE != null ? k.totalAlunosNEE : 0).toLocaleString('pt-BR');
-    document.getElementById('thayTotalAEE').textContent = (k.totalAlunosAEE != null ? k.totalAlunosAEE : 0).toLocaleString('pt-BR');
-    document.getElementById('thayAAI').textContent = (k.totalNecessidadeAAI != null ? k.totalNecessidadeAAI : 0).toLocaleString('pt-BR');
-    document.getElementById('thayAAISub').textContent = 'Manhã: ' + (k.totalAAIManha != null ? k.totalAAIManha : 0) + ' | Tarde: ' + (k.totalAAITarde != null ? k.totalAAITarde : 0);
-    document.getElementById('thayAEE').textContent = (k.salasAEEComProf != null ? k.salasAEEComProf : 0).toLocaleString('pt-BR');
-    document.getElementById('thayAEESem').textContent = '(' + (k.salasAEESemProf != null ? k.salasAEESemProf : 0) + ' s/ prof.)';
+    document.getElementById("thayUnidades").textContent = (k.totalUnidades != null ? k.totalUnidades : 0).toLocaleString("pt-BR");
+    document.getElementById("thayTotalPCD").textContent = (k.totalAlunosNEE != null ? k.totalAlunosNEE : 0).toLocaleString("pt-BR");
+    document.getElementById("thayTotalAEE").textContent = (k.totalAlunosAEE != null ? k.totalAlunosAEE : 0).toLocaleString("pt-BR");
+    document.getElementById("thayAAI").textContent = (k.totalNecessidadeAAI != null ? k.totalNecessidadeAAI : 0).toLocaleString("pt-BR");
+    document.getElementById("thayAAISub").textContent = "Manhã: " + (k.totalAAIManha != null ? k.totalAAIManha : 0) + " | Tarde: " + (k.totalAAITarde != null ? k.totalAAITarde : 0);
+    document.getElementById("thayAEE").textContent = (k.salasAEEComProf != null ? k.salasAEEComProf : 0).toLocaleString("pt-BR");
+    document.getElementById("thayAEESem").textContent = "(" + (k.salasAEESemProf != null ? k.salasAEESemProf : 0) + " s/ prof.)";
 
     if (!dadosDiretosMP) {
-      document.getElementById('thayMP').textContent = (k.processosMPPendentes != null ? k.processosMPPendentes : 0).toLocaleString('pt-BR');
-      document.getElementById('thayMPRes').textContent = (k.processosMPResolvidos != null ? k.processosMPResolvidos : 0).toLocaleString('pt-BR') + ' resolvidos';
+      document.getElementById("thayMP").textContent = (k.processosMPPendentes != null ? k.processosMPPendentes : 0).toLocaleString("pt-BR");
+      document.getElementById("thayMPRes").textContent = (k.processosMPResolvidos != null ? k.processosMPResolvidos : 0).toLocaleString("pt-BR") + " resolvidos";
     }
 
     dadosTickerMonitoramento = k;
     atualizarTickerExecutivo();
 
-    var comVagasAAI = escolas
+    const comVagasAAI = escolas
       .filter(function(e) { return e.vagas && Number(e.vagas.total) > 0; })
       .sort(function(a, b) { return (Number(b.vagas.total) || 0) - (Number(a.vagas.total) || 0); });
 
-    var totalVagas = k.totalVagasAAI || comVagasAAI.reduce(function(acc, e) { return acc + (Number(e.vagas.total) || 0); }, 0);
-    document.getElementById('radarTotalVagasAAI').textContent = totalVagas.toLocaleString('pt-BR') + ' vagas (' + comVagasAAI.length + ' unid.)';
+    const totalVagas = k.totalVagasAAI || comVagasAAI.reduce(function(acc, e) { return acc + (Number(e.vagas.total) || 0); }, 0);
+    document.getElementById("radarTotalVagasAAI").textContent = totalVagas.toLocaleString("pt-BR") + " vagas (" + comVagasAAI.length + " unid.)";
 
-    var elVagas = document.getElementById('radarListaVagasAAI');
+    const elVagas = document.getElementById("radarListaVagasAAI");
     if (!comVagasAAI.length) {
-      elVagas.innerHTML = '<div class="text-emerald-700 font-semibold">✅ Nenhuma vaga AAI em aberto.</div>';
+      elVagas.innerHTML = "<div class='text-emerald-700 font-semibold'>✅ Nenhuma vaga AAI em aberto.</div>";
     } else {
       elVagas.innerHTML = comVagasAAI.slice(0, 3).map(function(e) {
-        return '<div class="flex items-center justify-between gap-2 bg-rose-50/70 px-2.5 py-1.5 rounded-lg">' +
-          '<span class="font-semibold text-slate-800 truncate" title="' + escHtml(e.nome) + '">' + escHtml(e.nome) + '</span>' +
-          '<span class="shrink-0 font-extrabold text-rose-700">' + e.vagas.total + 'v</span>' +
-        '</div>';
-      }).join('');
+        return "<div class='flex items-center justify-between gap-2 bg-rose-50/70 px-2.5 py-1.5 rounded-lg'>" +
+          "<span class='font-semibold text-slate-800 truncate' title='" + escHtml(e.nome) + "'>" + escHtml(e.nome) + "</span>" +
+          "<span class='shrink-0 font-extrabold text-rose-700'>" + e.vagas.total + "v</span>" +
+        "</div>";
+      }).join("");
     }
 
-    var semProfList = [];
-    var vistosSemProf = {};
+    const semProfList = [];
+    const vistosSemProf = {};
     profsAEE.forEach(function(p) {
-      var st = norm((p.status || '') + ' ' + (p.professor || ''));
-      if (st.indexOf('SEM PROFESSOR') !== -1 || st.indexOf('SEM PROF') !== -1) {
-        var nome = p.escolaNucleo || 'Unidade não identificada';
+      const st = norm((p.status || "") + " " + (p.professor || ""));
+      if (st.indexOf("SEM PROFESSOR") !== -1 || st.indexOf("SEM PROF") !== -1) {
+        const nome = p.escolaNucleo || "Unidade não identificada";
         if (!vistosSemProf[nome]) {
           vistosSemProf[nome] = true;
-          semProfList.push({ nome: nome, zona: p.zona || '' });
+          semProfList.push({ nome: nome, zona: p.zona || "" });
         }
       }
     });
 
-    var qtdSemProf = k.salasAEESemProf || semProfList.length;
-    document.getElementById('radarTotalSemProfAEE').textContent = qtdSemProf + (qtdSemProf === 1 ? ' sala' : ' salas');
+    const qtdSemProf = k.salasAEESemProf || semProfList.length;
+    document.getElementById("radarTotalSemProfAEE").textContent = qtdSemProf + (qtdSemProf === 1 ? " sala" : " salas");
 
-    var elSemProf = document.getElementById('radarListaSemProfAEE');
+    const elSemProf = document.getElementById("radarListaSemProfAEE");
     if (!semProfList.length && qtdSemProf === 0) {
-      elSemProf.innerHTML = '<div class="text-emerald-700 font-semibold">✅ Todas as salas AEE com docente.</div>';
+      elSemProf.innerHTML = "<div class='text-emerald-700 font-semibold'>✅ Todas as salas AEE com docente.</div>";
     } else if (semProfList.length > 0) {
       elSemProf.innerHTML = semProfList.slice(0, 3).map(function(item) {
-        return '<div class="flex items-center justify-between gap-2 bg-amber-50/80 px-2.5 py-1.5 rounded-lg">' +
-          '<span class="font-semibold text-slate-800 truncate" title="' + escHtml(item.nome) + '">' + escHtml(item.nome) + '</span>' +
-          '<span class="shrink-0 text-[10px] font-bold text-amber-800">' + (item.zona ? item.zona.replace('ZONA ', '') : 'AEE') + '</span>' +
-        '</div>';
-      }).join('');
+        return "<div class='flex items-center justify-between gap-2 bg-amber-50/80 px-2.5 py-1.5 rounded-lg'>" +
+          "<span class='font-semibold text-slate-800 truncate' title='" + escHtml(item.nome) + "'>" + escHtml(item.nome) + "</span>" +
+          "<span class='shrink-0 text-[10px] font-bold text-amber-800'>" + (item.zona ? item.zona.replace("ZONA ", "") : "AEE") + "</span>" +
+        "</div>";
+      }).join("");
     } else {
-      elSemProf.innerHTML = '<div class="bg-amber-50/80 px-2.5 py-1.5 rounded-lg font-semibold text-amber-900">' + qtdSemProf + ' salas implantadas aguardando docente.</div>';
+      elSemProf.innerHTML = "<div class='bg-amber-50/80 px-2.5 py-1.5 rounded-lg font-semibold text-amber-900'>" + qtdSemProf + " salas implantadas aguardando docente.</div>";
     }
 
-    var eixoMon = document.getElementById('eixoMonitoramentoStat');
+    const eixoMon = document.getElementById("eixoMonitoramentoStat");
     if (eixoMon) {
-      eixoMon.innerHTML = 'Lotados: <strong class="text-blue-700">' + (k.totalLotadosAAI || 0).toLocaleString('pt-BR') + '</strong> • Vagas: <strong class="text-rose-600">' + totalVagas.toLocaleString('pt-BR') + '</strong>';
+      eixoMon.innerHTML = "Lotados: <strong class='text-blue-700'>" + (k.totalLotadosAAI || 0).toLocaleString("pt-BR") + "</strong> • Vagas: <strong class='text-rose-600'>" + totalVagas.toLocaleString("pt-BR") + "</strong>";
     }
-    var eixoSuper = document.getElementById('eixoSuperStat');
+    const eixoSuper = document.getElementById("eixoSuperStat");
     if (eixoSuper) {
-      eixoSuper.innerHTML = '<strong class="text-sky-700">' + (k.totalUnidades || 0) + '</strong> unidades mapeadas nas 5 superintendências';
+      eixoSuper.innerHTML = "<strong class='text-sky-700'>" + (k.totalUnidades || 0) + "</strong> unidades mapeadas nas 5 superintendências";
     }
 
     if (Array.isArray(payload.mural)) {
@@ -711,221 +721,372 @@
   }
 
   function atualizarTickerExecutivo() {
-    var track = document.getElementById('tickerExecutivoTrack');
+    const track = document.getElementById("tickerExecutivoTrack");
     if (!track) return;
 
-    var itens = [];
+    const itens = [];
 
     if (dadosTickerMonitoramento) {
-      var k = dadosTickerMonitoramento;
+      const k = dadosTickerMonitoramento;
       itens.push(
-        { setor: 'MONITORAMENTO', label: 'Unidades na Rede', valor: (k.totalUnidades || 0).toLocaleString('pt-BR'), cor: 'text-white' },
-        { setor: 'MONITORAMENTO', label: 'Total Estudantes NEE', valor: (k.totalAlunosNEE || 0).toLocaleString('pt-BR'), cor: 'text-sky-300' },
-        { setor: 'MONITORAMENTO', label: 'Atendimento AEE', valor: (k.totalAlunosAEE || 0).toLocaleString('pt-BR'), cor: 'text-emerald-300' },
-        { setor: 'MONITORAMENTO', label: 'Demanda Total AAI', valor: (k.totalNecessidadeAAI || 0).toLocaleString('pt-BR') + ' (M: ' + (k.totalAAIManha || 0) + ' | T: ' + (k.totalAAITarde || 0) + ')', cor: 'text-indigo-300' },
-        { setor: 'MONITORAMENTO', label: 'Salas AEE Ativas', valor: (k.salasAEEComProf || 0) + ' (' + (k.salasAEESemProf || 0) + ' s/ prof.)', cor: 'text-amber-300' }
+        { setor: "MONITORAMENTO", label: "Unidades na Rede", valor: (k.totalUnidades || 0).toLocaleString("pt-BR"), cor: "text-white" },
+        { setor: "MONITORAMENTO", label: "Total Estudantes NEE", valor: (k.totalAlunosNEE || 0).toLocaleString("pt-BR"), cor: "text-sky-300" },
+        { setor: "MONITORAMENTO", label: "Atendimento AEE", valor: (k.totalAlunosAEE || 0).toLocaleString("pt-BR"), cor: "text-emerald-300" },
+        { setor: "MONITORAMENTO", label: "Demanda Total AAI", valor: (k.totalNecessidadeAAI || 0).toLocaleString("pt-BR") + " (M: " + (k.totalAAIManha || 0) + " | T: " + (k.totalAAITarde || 0) + ")", cor: "text-indigo-300" },
+        { setor: "MONITORAMENTO", label: "Salas AEE Ativas", valor: (k.salasAEEComProf || 0) + " (" + (k.salasAEESemProf || 0) + " s/ prof.)", cor: "text-amber-300" }
       );
     }
 
     if (dadosDiretosMP && dadosDiretosMP.kpis) {
       itens.push({
-        setor: 'MP-PI / JUDICIAL',
-        label: 'Processos',
-        valor: dadosDiretosMP.kpis.pendentes + ' em análise (' + dadosDiretosMP.kpis.resolvidos + ' resolvidos)',
-        cor: 'text-rose-400'
+        setor: "MP-PI / JUDICIAL",
+        label: "Processos",
+        valor: dadosDiretosMP.kpis.pendentes + " em análise (" + dadosDiretosMP.kpis.resolvidos + " resolvidos)",
+        cor: "text-rose-400"
       });
     } else if (dadosTickerMonitoramento) {
-      var km = dadosTickerMonitoramento;
+      const km = dadosTickerMonitoramento;
       itens.push({
-        setor: 'MP-PI / JUDICIAL',
-        label: 'Alertas',
-        valor: (km.processosMPPendentes || 0) + ' em análise (' + (km.processosMPResolvidos || 0) + ' resolvidos)',
-        cor: 'text-rose-400'
+        setor: "MP-PI / JUDICIAL",
+        label: "Alertas",
+        valor: (km.processosMPPendentes || 0) + " em análise (" + (km.processosMPResolvidos || 0) + " resolvidos)",
+        cor: "text-rose-400"
       });
     }
 
     if (dadosTickerNee) {
-      var n = dadosTickerNee;
+      const n = dadosTickerNee;
       itens.push(
-        { setor: 'CENSO GED • NEE', label: 'Estudantes Únicos NEE', valor: (n.totalUnicos || 0).toLocaleString('pt-BR'), cor: 'text-blue-300' },
-        { setor: 'CENSO GED • NEE', label: 'Escolas (EM) / CMEIs', valor: (n.totalEM || 0).toLocaleString('pt-BR') + ' EM • ' + (n.totalCMEI || 0).toLocaleString('pt-BR') + ' CMEI', cor: 'text-cyan-300' },
-        { setor: 'CENSO GED • NEE', label: 'Múltiplas Condições', valor: (n.totalMultiplas || 0).toLocaleString('pt-BR'), cor: 'text-amber-300' }
+        { setor: "CENSO GED • NEE", label: "Estudantes Únicos NEE", valor: (n.totalUnicos || 0).toLocaleString("pt-BR"), cor: "text-blue-300" },
+        { setor: "CENSO GED • NEE", label: "Escolas (EM) / CMEIs", valor: (n.totalEM || 0).toLocaleString("pt-BR") + " EM • " + (n.totalCMEI || 0).toLocaleString("pt-BR") + " CMEI", cor: "text-cyan-300" },
+        { setor: "CENSO GED • NEE", label: "Múltiplas Condições", valor: (n.totalMultiplas || 0).toLocaleString("pt-BR"), cor: "text-amber-300" }
       );
     }
 
     if (dadosTickerSurdez) {
-      var s = dadosTickerSurdez;
+      const s = dadosTickerSurdez;
       itens.push(
-        { setor: 'SURDEZ & LIBRAS', label: 'Monitorados', valor: (s.totalEstudantes || 0).toLocaleString('pt-BR'), cor: 'text-indigo-300' },
-        { setor: 'SURDEZ & LIBRAS', label: 'Com Intérprete (TILS)', valor: (s.comTils || 0).toLocaleString('pt-BR') + ' (' + (s.totalInterpretesDistintos || 0) + ' TILS ativos)', cor: 'text-emerald-300' },
-        { setor: 'SURDEZ & LIBRAS', label: 'Sem Intérprete (Déficit)', valor: (s.semTils || 0).toLocaleString('pt-BR'), cor: 'text-rose-400' },
-        { setor: 'SURDEZ & LIBRAS', label: 'Projeto Bilíngue', valor: (s.bilingueSim || 0).toLocaleString('pt-BR'), cor: 'text-amber-300' }
+        { setor: "SURDEZ & LIBRAS", label: "Monitorados", valor: (s.totalEstudantes || 0).toLocaleString("pt-BR"), cor: "text-indigo-300" },
+        { setor: "SURDEZ & LIBRAS", label: "Com Intérprete (TILS)", valor: (s.comTils || 0).toLocaleString("pt-BR") + " (" + (s.totalInterpretesDistintos || 0) + " TILS ativos)", cor: "text-emerald-300" },
+        { setor: "SURDEZ & LIBRAS", label: "Sem Intérprete (Déficit)", valor: (s.semTils || 0).toLocaleString("pt-BR"), cor: "text-rose-400" },
+        { setor: "SURDEZ & LIBRAS", label: "Projeto Bilíngue", valor: (s.bilingueSim || 0).toLocaleString("pt-BR"), cor: "text-amber-300" }
       );
     }
 
     if (!itens.length) return;
 
-    var htmlItens = itens.map(function(item) {
-      return '<div class="inline-flex items-center gap-2 text-xs whitespace-nowrap">' +
-        '<span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">' + item.setor + '</span>' +
-        '<span class="text-slate-300 font-medium">' + item.label + ':</span>' +
-        '<span class="font-extrabold ' + item.cor + '">' + item.valor + '</span>' +
-        '<span class="text-white/25 ml-2">•</span>' +
-      '</div>';
-    }).join('');
+    const htmlItens = itens.map(function(item) {
+      return "<div class='inline-flex items-center gap-2 text-xs whitespace-nowrap'>" +
+        "<span class='px-2 py-0.5 rounded bg-white/10 text-[10px] font-extrabold uppercase tracking-wider text-slate-300'>" + item.setor + "</span>" +
+        "<span class='text-slate-300 font-medium'>" + item.label + ":</span>" +
+        "<span class='font-extrabold " + item.cor + "'>" + item.valor + "</span>" +
+        "<span class='text-white/25 ml-2'>•</span>" +
+      "</div>";
+    }).join("");
 
     track.innerHTML = htmlItens + htmlItens;
   }
 
   function renderRadarEEixosNeeLibras(raiz) {
-    var n = raiz.nee || {};
-    var s = raiz.surdez || {};
+    const n = raiz.nee || {};
+    const s = raiz.surdez || {};
 
-    var semTils = s.semTils || 0;
-    var comTils = s.comTils || 0;
-    var totalSurdez = s.totalEstudantes || 0;
-    document.getElementById('radarTotalSemTils').textContent = semTils + ' sem TILS';
+    const semTils = s.semTils || 0;
+    const comTils = s.comTils || 0;
+    const totalSurdez = s.totalEstudantes || 0;
+    document.getElementById("radarTotalSemTils").textContent = semTils + " sem TILS";
 
-    var elTils = document.getElementById('radarListaSemTils');
+    const elTils = document.getElementById("radarListaSemTils");
     if (elTils) {
       elTils.innerHTML =
-        '<div class="flex items-center justify-between bg-indigo-50/80 px-2.5 py-1.5 rounded-lg">' +
-          '<span class="font-semibold text-slate-700">Estudantes Surdos/DA:</span>' +
-          '<span class="font-extrabold text-slate-900">' + totalSurdez + '</span>' +
-        '</div>' +
-        '<div class="flex items-center justify-between bg-emerald-50/80 px-2.5 py-1.5 rounded-lg">' +
-          '<span class="font-semibold text-slate-700">Com Intérprete (TILS):</span>' +
-          '<span class="font-extrabold text-emerald-700">' + comTils + ' (' + (s.totalInterpretesDistintos || 0) + ' prof.)</span>' +
-        '</div>' +
-        '<div class="flex items-center justify-between bg-rose-50/80 px-2.5 py-1.5 rounded-lg">' +
-          '<span class="font-semibold text-slate-700">Aguardando TILS:</span>' +
-          '<span class="font-extrabold text-rose-600">' + semTils + '</span>' +
-        '</div>';
+        "<div class='flex items-center justify-between bg-indigo-50/80 px-2.5 py-1.5 rounded-lg'>" +
+          "<span class='font-semibold text-slate-700'>Estudantes Surdos/DA:</span>" +
+          "<span class='font-extrabold text-slate-900'>" + totalSurdez + "</span>" +
+        "</div>" +
+        "<div class='flex items-center justify-between bg-emerald-50/80 px-2.5 py-1.5 rounded-lg'>" +
+          "<span class='font-semibold text-slate-700'>Com Intérprete (TILS):</span>" +
+          "<span class='font-extrabold text-emerald-700'>" + comTils + " (" + (s.totalInterpretesDistintos || 0) + " prof.)</span>" +
+        "</div>" +
+        "<div class='flex items-center justify-between bg-rose-50/80 px-2.5 py-1.5 rounded-lg'>" +
+          "<span class='font-semibold text-slate-700'>Aguardando TILS:</span>" +
+          "<span class='font-extrabold text-rose-600'>" + semTils + "</span>" +
+        "</div>";
     }
 
-    var eixoNee = document.getElementById('eixoNeeLibrasStat');
+    const eixoNee = document.getElementById("eixoNeeLibrasStat");
     if (eixoNee) {
-      eixoNee.innerHTML = 'NEE Únicos: <strong class="text-cyan-700">' + (n.totalUnicos || 0).toLocaleString('pt-BR') + '</strong> • TILS ativos: <strong class="text-emerald-700">' + (s.totalInterpretesDistintos || 0) + '</strong>';
+      eixoNee.innerHTML = "NEE Únicos: <strong class='text-cyan-700'>" + (n.totalUnicos || 0).toLocaleString("pt-BR") + "</strong> • TILS ativos: <strong class='text-emerald-700'>" + (s.totalInterpretesDistintos || 0) + "</strong>";
     }
   }
 
-  function carregarTodasBases() {
-    var pendentes = 3;
-    var sucessos = 0;
-    var ultimoErro = '';
+  async function carregarTodasBases() {
+    limparErroNaTela();
+    setEstadoBotao(true, "Sincronizando bases da DEI...");
 
-    setEstadoBotao(true, 'Sincronizando bases da DEI...');
+    const erros = [];
+    let sucessos = 0;
 
-    function concluirUma(ok, erroMsg) {
-      pendentes--;
-      if (ok) sucessos++;
-      else if (erroMsg) ultimoErro = erroMsg;
-
-      if (pendentes <= 0) {
-        var agora = new Date();
-        var hh = String(agora.getHours()).padStart(2, '0');
-        var mm = String(agora.getMinutes()).padStart(2, '0');
-        if (sucessos > 0) {
-          setEstadoBotao(false, 'Bases sincronizadas às ' + hh + ':' + mm);
+    const pMP = fetchJsonSeguro(API_URL_MP, "API MP-PI")
+      .then(function(json) {
+        if (json && json.status === "ok") {
+          aplicarDadosMPNaTela(json);
+          sucessos++;
         } else {
-          setEstadoBotao(false, 'Erro: ' + (ultimoErro || 'sem conexão'));
+          erros.push("MP-PI: " + (json && json.message ? json.message : "resposta inesperada"));
         }
-      }
+      })
+      .catch(function(err) { erros.push(err.message); });
+
+    const pMon = fetchJsonSeguro(API_URL, "API Monitoramento")
+      .then(function(json) {
+        const payload = json.data || json.dados || json;
+        if (payload && (payload.kpis || payload.totalUnidades !== undefined)) {
+          aplicarDadosMonitoramentoNaTela(payload);
+          sucessos++;
+        } else {
+          erros.push("Monitoramento: dados vazios");
+        }
+      })
+      .catch(function(err) { erros.push(err.message); });
+
+    const pNee = fetchJsonSeguro(API_URL_NEE_LIBRAS, "API NEE & Libras")
+      .then(function(json) {
+        const raiz = json.dados || json.data || json;
+        if (raiz) {
+          if (raiz.nee) dadosTickerNee = raiz.nee;
+          if (raiz.surdez) dadosTickerSurdez = raiz.surdez;
+          atualizarTickerExecutivo();
+          renderRadarEEixosNeeLibras(raiz);
+          sucessos++;
+        }
+      })
+      .catch(function(err) { erros.push(err.message); });
+
+    await Promise.all([pMP, pMon, pNee]);
+
+    const agora = new Date();
+    const hh = String(agora.getHours()).padStart(2, "0");
+    const mm = String(agora.getMinutes()).padStart(2, "0");
+
+    if (sucessos > 0) {
+      setEstadoBotao(false, "Bases sincronizadas às " + hh + ":" + mm + " (" + sucessos + "/3)");
+    } else {
+      setEstadoBotao(false, "Falha ao sincronizar");
     }
 
-    // 1. API MP-PI
-    getJsonViaXhr(API_URL_MP, function(json) {
-      if (json && json.status === 'ok') {
-        aplicarDadosMPNaTela(json);
-        concluirUma(true);
-      } else {
-        concluirUma(false, json && json.message ? json.message : 'MP-PI inválido');
-      }
-    }, function(err) {
-      concluirUma(false, err);
-    });
-
-    // 2. API Monitoramento
-    getJsonViaXhr(API_URL, function(json) {
-      var payload = json.data || json.dados || json;
-      if (payload && (payload.kpis || payload.totalUnidades !== undefined)) {
-        aplicarDadosMonitoramentoNaTela(payload);
-        concluirUma(true);
-      } else {
-        concluirUma(false, 'Monitoramento vazio');
-      }
-    }, function(err) {
-      concluirUma(false, err);
-    });
-
-    // 3. API NEE & Libras
-    getJsonViaXhr(API_URL_NEE_LIBRAS, function(json) {
-      var raiz = json.dados || json.data || json;
-      if (raiz) {
-        if (raiz.nee) dadosTickerNee = raiz.nee;
-        if (raiz.surdez) dadosTickerSurdez = raiz.surdez;
-        atualizarTickerExecutivo();
-        renderRadarEEixosNeeLibras(raiz);
-        concluirUma(true);
-      } else {
-        concluirUma(false);
-      }
-    }, function(err) {
-      concluirUma(false, err);
-    });
+    if (erros.length > 0) {
+      mostrarErroNaTela(erros.join(" | "));
+    }
   }
 
   function filtrarMural(cat, btn) {
     filtroMuralAtual = cat;
-    var botoes = document.querySelectorAll('.btn-mural');
-    for (var i = 0; i < botoes.length; i++) {
-      botoes[i].className = 'btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer';
-    }
-    btn.className = 'btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer';
+    document.querySelectorAll(".btn-mural").forEach(function(b) {
+      b.className = "btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer";
+    });
+    btn.className = "btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
     renderMural();
   }
 
   function iniciarArraste(ev, id) {
     cardArrastadoId = id;
-    ev.dataTransfer.setData('text/plain', id);
+    ev.dataTransfer.setData("text/plain", id);
   }
 
   function permitirDrop(ev, colEl) {
     ev.preventDefault();
-    colEl.classList.add('drag-over');
+    colEl.classList.add("drag-over");
   }
 
   function sairDrop(colEl) {
-    colEl.classList.remove('drag-over');
+    colEl.classList.remove("drag-over");
   }
 
   function soltarCard(ev, novoStatus, colEl) {
     ev.preventDefault();
-    colEl.classList.remove('drag-over');
-    var id = ev.dataTransfer.getData('text/plain') || cardArrastadoId;
+    colEl.classList.remove("drag-over");
+    const id = ev.dataTransfer.getData("text/plain") || cardArrastadoId;
     cardArrastadoId = null;
     if (!id) return;
-    var card = LISTA_CARDS.find(function(x) { return x.id === id; });
+    const card = LISTA_CARDS.find(function(x) { return x.id === id; });
     if (card && card.status !== novoStatus) {
       alternarStatusCard(id, novoStatus);
     }
   }
 
   function renderCardKanban(c) {
-    var estilos = {
-      URGENTE: { borda: 'border-l-4 border-l-rose-500 bg-white', badge: 'bg-rose-100 text-rose-800', label: '🔴 Urgente' },
-      SEMANA:  { borda: 'border-l-4 border-l-blue-600 bg-white', badge: 'bg-blue-100 text-blue-800', label: '📅 Semana' },
-      RECADO:  { borda: 'border-l-4 border-l-emerald-500 bg-white', badge: 'bg-emerald-100 text-emerald-800', label: '💬 Recado' }
+    const estilos = {
+      URGENTE: { borda: "border-l-4 border-l-rose-500 bg-white", badge: "bg-rose-100 text-rose-800", label: "🔴 Urgente" },
+      SEMANA:  { borda: "border-l-4 border-l-blue-600 bg-white", badge: "bg-blue-100 text-blue-800", label: "📅 Semana" },
+      RECADO:  { borda: "border-l-4 border-l-emerald-500 bg-white", badge: "bg-emerald-100 text-emerald-800", label: "💬 Recado" }
     };
 
-    var st = estilos[c.categoria] || estilos.SEMANA;
-    var statusAtual = c.status || 'ATIVO';
-    var isAtivo = statusAtual === 'ATIVO';
-    var isProcesso = statusAtual === 'EM_PROCESSO';
-    var isConcluido = statusAtual === 'CONCLUIDO';
-    var aguardandoConfirmacao = cardConfirmandoExclusao === c.id;
+    const st = estilos[c.categoria] || estilos.SEMANA;
+    const statusAtual = c.status || "ATIVO";
+    const isAtivo = statusAtual === "ATIVO";
+    const isProcesso = statusAtual === "EM_PROCESSO";
+    const isConcluido = statusAtual === "CONCLUIDO";
+    const aguardandoConfirmacao = cardConfirmandoExclusao === c.id;
 
-    var acaoCheckboxHtml = '';
+    let acaoCheckboxHtml = "";
     if (isAtivo) {
       acaoCheckboxHtml =
-        '<button onclick="alternarStatusCard(\'' + c.id + '\', \'EM_PROCESSO\')" title="Marcar como Em Processo" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover
+        "<button onclick=\"alternarStatusCard('" + c.id + "', 'EM_PROCESSO')\" title='Marcar como Em Processo' class='inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer group'>" +
+          "<span class='w-3.5 h-3.5 rounded-[3px] border-2 border-amber-500 bg-white group-hover:bg-amber-100 inline-flex items-center justify-center transition'></span>" +
+          "<span>Em processo</span>" +
+        "</button>";
+    } else if (isProcesso) {
+      acaoCheckboxHtml =
+        "<div class='flex items-center gap-2'>" +
+          "<button onclick=\"alternarStatusCard('" + c.id + "', 'CONCLUIDO')\" title='Concluir demanda' class='inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer group'>" +
+            "<span class='w-3.5 h-3.5 rounded-[3px] border-2 border-emerald-600 bg-amber-100 group-hover:bg-emerald-500 group-hover:text-white inline-flex items-center justify-center text-[9px] font-extrabold transition'>✓</span>" +
+            "<span>Concluir</span>" +
+          "</button>" +
+          "<button onclick=\"alternarStatusCard('" + c.id + "', 'ATIVO')\" title='Voltar para Novos' class='text-[10px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer'>↩ Novo</button>" +
+        "</div>";
+    } else {
+      acaoCheckboxHtml =
+        "<button onclick=\"alternarStatusCard('" + c.id + "', 'EM_PROCESSO')\" title='Reabrir' class='inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer'>" +
+          "<span class='w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center text-[9px] font-extrabold'>✓</span>" +
+          "<span>↩ Reabrir</span>" +
+        "</button>";
+    }
+
+    return "<div draggable='true' ondragstart=\"iniciarArraste(event, '" + c.id + "')\" class='kanban-card border border-slate-200 " + st.borda + " rounded-lg p-3 shadow-2xs flex flex-col justify-between " + (isConcluido ? "opacity-70 bg-slate-50" : "") + "'>" +
+      "<div>" +
+        "<div class='flex items-center justify-between gap-1.5 mb-1.5'>" +
+          "<span class='text-[9px] font-extrabold px-1.5 py-0.5 rounded-full " + st.badge + "'>" + st.label + "</span>" +
+          "<span class='text-[9px] text-slate-400 font-medium'>" + escHtml(c.data || "") + "</span>" +
+        "</div>" +
+        "<h4 class='font-bold text-slate-900 text-xs leading-snug " + (isConcluido ? "line-through text-slate-500" : "") + "'>" + escHtml(c.titulo) + "</h4>" +
+        "<p class='text-[11px] text-slate-600 mt-1 whitespace-pre-line leading-relaxed'>" + escHtml(c.mensagem) + "</p>" +
+      "</div>" +
+      "<div class='mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2'>" +
+        acaoCheckboxHtml +
+        "<div class='flex items-center gap-2 text-[10px] font-semibold shrink-0'>" +
+          "<button onclick=\"prepararEdicao('" + c.id + "')\" class='text-blue-600 hover:underline cursor-pointer'>Editar</button>" +
+          "<button onclick=\"excluirCard('" + c.id + "')\" class='" + (aguardandoConfirmacao ? "bg-rose-600 text-white px-1.5 py-0.5 rounded font-bold" : "text-rose-500 hover:underline") + " cursor-pointer transition'>" +
+            (aguardandoConfirmacao ? "Confirmar?" : "Excluir") +
+          "</button>" +
+        "</div>" +
+      "</div>" +
+    "</div>";
+  }
+
+  function renderMural() {
+    const filtrados = LISTA_CARDS.filter(function(c) { return filtroMuralAtual === "TODOS" || c.categoria === filtroMuralAtual; });
+    const novos = filtrados.filter(function(c) { return !c.status || c.status === "ATIVO"; });
+    const emProcesso = filtrados.filter(function(c) { return c.status === "EM_PROCESSO"; });
+    const concluidos = filtrados.filter(function(c) { return c.status === "CONCLUIDO"; });
+
+    document.getElementById("countColAtivo").textContent = novos.length;
+    document.getElementById("countColProcesso").textContent = emProcesso.length;
+    document.getElementById("countColConcluido").textContent = concluidos.length;
+
+    document.getElementById("listColAtivo").innerHTML = novos.length
+      ? novos.map(renderCardKanban).join("")
+      : "<div class='text-center py-6 text-[11px] text-slate-400 italic'>Nenhum card novo.</div>";
+
+    document.getElementById("listColProcesso").innerHTML = emProcesso.length
+      ? emProcesso.map(renderCardKanban).join("")
+      : "<div class='text-center py-6 text-[11px] text-amber-700/60 italic'>Marque ou arraste um card para cá.</div>";
+
+    document.getElementById("listColConcluido").innerHTML = concluidos.length
+      ? concluidos.map(renderCardKanban).join("")
+      : "<div class='text-center py-6 text-[11px] text-emerald-700/60 italic'>Nenhum card concluído ainda.</div>";
+  }
+
+  async function enviarAcaoMural(payload) {
+    const btn = document.getElementById("btnSalvarCard");
+    btn.disabled = true;
+    btn.textContent = "Salvando...";
+    try {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        redirect: "follow",
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (json.status === "ok") {
+        LISTA_CARDS = json.cards || [];
+        cardConfirmandoExclusao = null;
+        renderMural();
+      }
+    } catch (e) {
+      mostrarErroNaTela("Erro ao salvar no mural: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ Novo Card";
+    }
+  }
+
+  function salvarCardMural() {
+    const id = document.getElementById("editCardId").value;
+    const categoria = document.getElementById("cardCategoria").value;
+    const titulo = document.getElementById("cardTitulo").value.trim();
+    const mensagem = document.getElementById("cardMensagem").value.trim();
+    if (!titulo || !mensagem) return;
+
+    enviarAcaoMural({
+      action: id ? "UPDATE" : "CREATE",
+      id: id,
+      categoria: categoria,
+      titulo: titulo,
+      mensagem: mensagem
+    });
+    cancelarEdicao();
+  }
+
+  function prepararEdicao(id) {
+    const c = LISTA_CARDS.find(function(x) { return x.id === id; });
+    if (!c) return;
+    document.getElementById("editCardId").value = c.id;
+    document.getElementById("cardCategoria").value = c.categoria;
+    document.getElementById("cardTitulo").value = c.titulo;
+    document.getElementById("cardMensagem").value = c.mensagem;
+    document.getElementById("btnSalvarCard").textContent = "Salvar Edição";
+    document.getElementById("btnCancelarEdit").classList.remove("hidden");
+    document.getElementById("cardTitulo").focus();
+  }
+
+  function cancelarEdicao() {
+    document.getElementById("editCardId").value = "";
+    document.getElementById("cardTitulo").value = "";
+    document.getElementById("cardMensagem").value = "";
+    document.getElementById("btnSalvarCard").textContent = "+ Novo Card";
+    document.getElementById("btnCancelarEdit").classList.add("hidden");
+  }
+
+  function alternarStatusCard(id, novoStatus) {
+    const idx = LISTA_CARDS.findIndex(function(x) { return x.id === id; });
+    if (idx !== -1) {
+      LISTA_CARDS[idx].status = novoStatus;
+      renderMural();
+    }
+    enviarAcaoMural({ action: "STATUS", id: id, status: novoStatus });
+  }
+
+  function excluirCard(id) {
+    if (cardConfirmandoExclusao !== id) {
+      cardConfirmandoExclusao = id;
+      renderMural();
+      setTimeout(function() {
+        if (cardConfirmandoExclusao === id) {
+          cardConfirmandoExclusao = null;
+          renderMural();
+        }
+      }, 3500);
+      return;
+    }
+    enviarAcaoMural({ action: "DELETE", id: id });
+  }
+
+  window.addEventListener("error", function(ev) {
+    mostrarErroNaTela("Erro de script: " + ev.message);
+  });
+
+  document.getElementById("btnAtualizarBases").addEventListener("click", carregarTodasBases);
+  carregarTodasBases();
+</script>
+</body>
+</html>

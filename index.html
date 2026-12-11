@@ -72,7 +72,7 @@
       </div>
     </div>
 
-    <!-- CAIXA DE DIAGNÓSTICO DE ERRO (SÓ APARECE SE ALGUMA API FALHAR) -->
+    <!-- CAIXA DE DIAGNÓSTICO DE ERRO -->
     <div id="boxErroDiagnostico" class="hidden mt-4 bg-rose-950/90 border border-rose-500/50 text-rose-200 text-xs rounded-xl px-4 py-2.5"></div>
 
     <!-- FAIXA DINÂMICA ESTILO TV TICKER -->
@@ -214,11 +214,11 @@
           <h3 class="text-sm md:text-base font-bold text-slate-900">Quadro Operacional da Chefia (Novos → Em Processo → Concluídos)</h3>
           <p class="text-[11px] text-slate-500">Tudo salvo automaticamente na nuvem da DEI.</p>
         </div>
-        <div class="flex gap-1 bg-slate-100 p-1 rounded-xl self-start">
-          <button onclick="filtrarMural('TODOS', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
-          <button onclick="filtrarMural('URGENTE', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">🔴 Urgentes</button>
-          <button onclick="filtrarMural('SEMANA', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">📅 Semana</button>
-          <button onclick="filtrarMural('RECADO', this)" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">💬 Recados</button>
+        <div id="filtrosMuralBox" class="flex gap-1 bg-slate-100 p-1 rounded-xl self-start">
+          <button type="button" data-cat="TODOS" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
+          <button type="button" data-cat="URGENTE" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">🔴 Urgentes</button>
+          <button type="button" data-cat="SEMANA" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">📅 Semana</button>
+          <button type="button" data-cat="RECADO" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">💬 Recados</button>
         </div>
       </div>
 
@@ -239,10 +239,10 @@
         <div class="flex flex-col sm:flex-row gap-2.5">
           <textarea id="cardMensagem" rows="1" placeholder="Descrição, responsáveis ou encaminhamentos..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600 resize-y"></textarea>
           <div class="flex items-center justify-end gap-2 shrink-0">
-            <button onclick="cancelarEdicao()" id="btnCancelarEdit" class="hidden px-3 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100 cursor-pointer">
+            <button type="button" id="btnCancelarEdit" class="hidden px-3 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100 cursor-pointer">
               Cancelar
             </button>
-            <button onclick="salvarCardMural()" id="btnSalvarCard" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+            <button type="button" id="btnSalvarCard" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
               + Novo Card
             </button>
           </div>
@@ -250,11 +250,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div id="colKanbanAtivo"
-             ondragover="permitirDrop(event, this)"
-             ondragleave="sairDrop(this)"
-             ondrop="soltarCard(event, 'ATIVO', this)"
-             class="kanban-col bg-slate-50/70 border border-dashed border-slate-300 rounded-xl p-3 flex flex-col min-h-[220px]">
+        <div id="colKanbanAtivo" data-status="ATIVO" class="kanban-col bg-slate-50/70 border border-dashed border-slate-300 rounded-xl p-3 flex flex-col min-h-[220px]">
           <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-slate-200">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-blue-600"></span> Novos / Diretrizes
@@ -264,11 +260,7 @@
           <div id="listColAtivo" class="space-y-2.5 flex-1"></div>
         </div>
 
-        <div id="colKanbanProcesso"
-             ondragover="permitirDrop(event, this)"
-             ondragleave="sairDrop(this)"
-             ondrop="soltarCard(event, 'EM_PROCESSO', this)"
-             class="kanban-col bg-amber-50/30 border border-dashed border-amber-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
+        <div id="colKanbanProcesso" data-status="EM_PROCESSO" class="kanban-col bg-amber-50/30 border border-dashed border-amber-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
           <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-amber-200">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Em Processo
@@ -278,11 +270,7 @@
           <div id="listColProcesso" class="space-y-2.5 flex-1"></div>
         </div>
 
-        <div id="colKanbanConcluido"
-             ondragover="permitirDrop(event, this)"
-             ondragleave="sairDrop(this)"
-             ondrop="soltarCard(event, 'CONCLUIDO', this)"
-             class="kanban-col bg-emerald-50/30 border border-dashed border-emerald-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
+        <div id="colKanbanConcluido" data-status="CONCLUIDO" class="kanban-col bg-emerald-50/30 border border-dashed border-emerald-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
           <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-emerald-200">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Concluídos
@@ -549,19 +537,18 @@
     return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
   }
 
-  function escHtml(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = String(text);
+    return node;
   }
 
   function mostrarErroNaTela(msg) {
     const box = document.getElementById("boxErroDiagnostico");
     if (!box) return;
     box.classList.remove("hidden");
-    box.innerHTML = "<strong>Diagnóstico:</strong> " + escHtml(msg);
+    box.textContent = "Diagnóstico: " + msg;
   }
 
   function limparErroNaTela() {
@@ -594,7 +581,7 @@
     try {
       return JSON.parse(texto);
     } catch (e) {
-      throw new Error(nomeApi + ": Retorno não é JSON (verifique se a implantação está como Qualquer pessoa)");
+      throw new Error(nomeApi + ": Retorno não é JSON (verifique permissão Qualquer pessoa)");
     }
   }
 
@@ -612,24 +599,28 @@
 
     const elRadarLista = document.getElementById("radarListaMP");
     if (elRadarLista) {
+      elRadarLista.innerHTML = "";
       if (!rankingUnidades.length) {
-        elRadarLista.innerHTML = "<div class='text-emerald-700 font-semibold'>✅ Sem processos pendentes na planilha MP-PI.</div>";
+        elRadarLista.appendChild(el("div", "text-emerald-700 font-semibold", "Sem processos pendentes na planilha MP-PI."));
       } else {
-        elRadarLista.innerHTML = rankingUnidades.slice(0, 3).map(function(item) {
+        rankingUnidades.slice(0, 3).forEach(function(item) {
           const clsBox = item.urgentes > 0 ? "bg-rose-50/90 border border-rose-200/70" : "bg-purple-50/80";
           const clsNum = item.urgentes > 0 ? "text-rose-700" : "text-purple-700";
           const prefixo = item.urgentes > 0 ? "🚨 " : "";
-          return "<div class='flex items-center justify-between gap-2 " + clsBox + " px-2.5 py-1.5 rounded-lg'>" +
-            "<span class='font-semibold text-slate-800 truncate' title='" + escHtml(item.nome) + "'>" + prefixo + escHtml(item.nome) + "</span>" +
-            "<span class='shrink-0 font-extrabold " + clsNum + "'>" + item.qtd + " proc.</span>" +
-          "</div>";
-        }).join("");
+          const row = el("div", "flex items-center justify-between gap-2 " + clsBox + " px-2.5 py-1.5 rounded-lg");
+          const spanNome = el("span", "font-semibold text-slate-800 truncate", prefixo + (item.nome || ""));
+          spanNome.title = item.nome || "";
+          const spanQtd = el("span", "shrink-0 font-extrabold " + clsNum, item.qtd + " proc.");
+          row.appendChild(spanNome);
+          row.appendChild(spanQtd);
+          elRadarLista.appendChild(row);
+        });
       }
     }
 
     const elEixoMp = document.getElementById("eixoMpStat");
     if (elEixoMp) {
-      elEixoMp.innerHTML = "Em análise: <strong class='text-rose-600'>" + pendentes + "</strong> • Resolvidos: <strong class='text-emerald-700'>" + resolvidos + "</strong>";
+      elEixoMp.textContent = "Em análise: " + pendentes + " • Resolvidos: " + resolvidos;
     }
 
     atualizarTickerExecutivo();
@@ -664,15 +655,19 @@
     document.getElementById("radarTotalVagasAAI").textContent = totalVagas.toLocaleString("pt-BR") + " vagas (" + comVagasAAI.length + " unid.)";
 
     const elVagas = document.getElementById("radarListaVagasAAI");
+    elVagas.innerHTML = "";
     if (!comVagasAAI.length) {
-      elVagas.innerHTML = "<div class='text-emerald-700 font-semibold'>✅ Nenhuma vaga AAI em aberto.</div>";
+      elVagas.appendChild(el("div", "text-emerald-700 font-semibold", "Nenhuma vaga AAI em aberto."));
     } else {
-      elVagas.innerHTML = comVagasAAI.slice(0, 3).map(function(e) {
-        return "<div class='flex items-center justify-between gap-2 bg-rose-50/70 px-2.5 py-1.5 rounded-lg'>" +
-          "<span class='font-semibold text-slate-800 truncate' title='" + escHtml(e.nome) + "'>" + escHtml(e.nome) + "</span>" +
-          "<span class='shrink-0 font-extrabold text-rose-700'>" + e.vagas.total + "v</span>" +
-        "</div>";
-      }).join("");
+      comVagasAAI.slice(0, 3).forEach(function(e) {
+        const row = el("div", "flex items-center justify-between gap-2 bg-rose-50/70 px-2.5 py-1.5 rounded-lg");
+        const spanNome = el("span", "font-semibold text-slate-800 truncate", e.nome || "");
+        spanNome.title = e.nome || "";
+        const spanVagas = el("span", "shrink-0 font-extrabold text-rose-700", e.vagas.total + "v");
+        row.appendChild(spanNome);
+        row.appendChild(spanVagas);
+        elVagas.appendChild(row);
+      });
     }
 
     const semProfList = [];
@@ -692,26 +687,30 @@
     document.getElementById("radarTotalSemProfAEE").textContent = qtdSemProf + (qtdSemProf === 1 ? " sala" : " salas");
 
     const elSemProf = document.getElementById("radarListaSemProfAEE");
+    elSemProf.innerHTML = "";
     if (!semProfList.length && qtdSemProf === 0) {
-      elSemProf.innerHTML = "<div class='text-emerald-700 font-semibold'>✅ Todas as salas AEE com docente.</div>";
+      elSemProf.appendChild(el("div", "text-emerald-700 font-semibold", "Todas as salas AEE com docente."));
     } else if (semProfList.length > 0) {
-      elSemProf.innerHTML = semProfList.slice(0, 3).map(function(item) {
-        return "<div class='flex items-center justify-between gap-2 bg-amber-50/80 px-2.5 py-1.5 rounded-lg'>" +
-          "<span class='font-semibold text-slate-800 truncate' title='" + escHtml(item.nome) + "'>" + escHtml(item.nome) + "</span>" +
-          "<span class='shrink-0 text-[10px] font-bold text-amber-800'>" + (item.zona ? item.zona.replace("ZONA ", "") : "AEE") + "</span>" +
-        "</div>";
-      }).join("");
+      semProfList.slice(0, 3).forEach(function(item) {
+        const row = el("div", "flex items-center justify-between gap-2 bg-amber-50/80 px-2.5 py-1.5 rounded-lg");
+        const spanNome = el("span", "font-semibold text-slate-800 truncate", item.nome);
+        spanNome.title = item.nome;
+        const spanZona = el("span", "shrink-0 text-[10px] font-bold text-amber-800", item.zona ? item.zona.replace("ZONA ", "") : "AEE");
+        row.appendChild(spanNome);
+        row.appendChild(spanZona);
+        elSemProf.appendChild(row);
+      });
     } else {
-      elSemProf.innerHTML = "<div class='bg-amber-50/80 px-2.5 py-1.5 rounded-lg font-semibold text-amber-900'>" + qtdSemProf + " salas implantadas aguardando docente.</div>";
+      elSemProf.appendChild(el("div", "bg-amber-50/80 px-2.5 py-1.5 rounded-lg font-semibold text-amber-900", qtdSemProf + " salas implantadas aguardando docente."));
     }
 
     const eixoMon = document.getElementById("eixoMonitoramentoStat");
     if (eixoMon) {
-      eixoMon.innerHTML = "Lotados: <strong class='text-blue-700'>" + (k.totalLotadosAAI || 0).toLocaleString("pt-BR") + "</strong> • Vagas: <strong class='text-rose-600'>" + totalVagas.toLocaleString("pt-BR") + "</strong>";
+      eixoMon.textContent = "Lotados: " + (k.totalLotadosAAI || 0).toLocaleString("pt-BR") + " • Vagas: " + totalVagas.toLocaleString("pt-BR");
     }
     const eixoSuper = document.getElementById("eixoSuperStat");
     if (eixoSuper) {
-      eixoSuper.innerHTML = "<strong class='text-sky-700'>" + (k.totalUnidades || 0) + "</strong> unidades mapeadas nas 5 superintendências";
+      eixoSuper.textContent = (k.totalUnidades || 0) + " unidades mapeadas nas 5 superintendências";
     }
 
     if (Array.isArray(payload.mural)) {
@@ -775,16 +774,16 @@
 
     if (!itens.length) return;
 
-    const htmlItens = itens.map(function(item) {
-      return "<div class='inline-flex items-center gap-2 text-xs whitespace-nowrap'>" +
-        "<span class='px-2 py-0.5 rounded bg-white/10 text-[10px] font-extrabold uppercase tracking-wider text-slate-300'>" + item.setor + "</span>" +
-        "<span class='text-slate-300 font-medium'>" + item.label + ":</span>" +
-        "<span class='font-extrabold " + item.cor + "'>" + item.valor + "</span>" +
-        "<span class='text-white/25 ml-2'>•</span>" +
-      "</div>";
-    }).join("");
-
-    track.innerHTML = htmlItens + htmlItens;
+    track.innerHTML = "";
+    const duplicados = itens.concat(itens);
+    duplicados.forEach(function(item) {
+      const box = el("div", "inline-flex items-center gap-2 text-xs whitespace-nowrap");
+      box.appendChild(el("span", "px-2 py-0.5 rounded bg-white/10 text-[10px] font-extrabold uppercase tracking-wider text-slate-300", item.setor));
+      box.appendChild(el("span", "text-slate-300 font-medium", item.label + ":"));
+      box.appendChild(el("span", "font-extrabold " + item.cor, item.valor));
+      box.appendChild(el("span", "text-white/25 ml-2", "•"));
+      track.appendChild(box);
+    });
   }
 
   function renderRadarEEixosNeeLibras(raiz) {
@@ -798,24 +797,27 @@
 
     const elTils = document.getElementById("radarListaSemTils");
     if (elTils) {
-      elTils.innerHTML =
-        "<div class='flex items-center justify-between bg-indigo-50/80 px-2.5 py-1.5 rounded-lg'>" +
-          "<span class='font-semibold text-slate-700'>Estudantes Surdos/DA:</span>" +
-          "<span class='font-extrabold text-slate-900'>" + totalSurdez + "</span>" +
-        "</div>" +
-        "<div class='flex items-center justify-between bg-emerald-50/80 px-2.5 py-1.5 rounded-lg'>" +
-          "<span class='font-semibold text-slate-700'>Com Intérprete (TILS):</span>" +
-          "<span class='font-extrabold text-emerald-700'>" + comTils + " (" + (s.totalInterpretesDistintos || 0) + " prof.)</span>" +
-        "</div>" +
-        "<div class='flex items-center justify-between bg-rose-50/80 px-2.5 py-1.5 rounded-lg'>" +
-          "<span class='font-semibold text-slate-700'>Aguardando TILS:</span>" +
-          "<span class='font-extrabold text-rose-600'>" + semTils + "</span>" +
-        "</div>";
+      elTils.innerHTML = "";
+      const r1 = el("div", "flex items-center justify-between bg-indigo-50/80 px-2.5 py-1.5 rounded-lg");
+      r1.appendChild(el("span", "font-semibold text-slate-700", "Estudantes Surdos/DA:"));
+      r1.appendChild(el("span", "font-extrabold text-slate-900", totalSurdez));
+
+      const r2 = el("div", "flex items-center justify-between bg-emerald-50/80 px-2.5 py-1.5 rounded-lg");
+      r2.appendChild(el("span", "font-semibold text-slate-700", "Com Intérprete (TILS):"));
+      r2.appendChild(el("span", "font-extrabold text-emerald-700", comTils + " (" + (s.totalInterpretesDistintos || 0) + " prof.)"));
+
+      const r3 = el("div", "flex items-center justify-between bg-rose-50/80 px-2.5 py-1.5 rounded-lg");
+      r3.appendChild(el("span", "font-semibold text-slate-700", "Aguardando TILS:"));
+      r3.appendChild(el("span", "font-extrabold text-rose-600", semTils));
+
+      elTils.appendChild(r1);
+      elTils.appendChild(r2);
+      elTils.appendChild(r3);
     }
 
     const eixoNee = document.getElementById("eixoNeeLibrasStat");
     if (eixoNee) {
-      eixoNee.innerHTML = "NEE Únicos: <strong class='text-cyan-700'>" + (n.totalUnicos || 0).toLocaleString("pt-BR") + "</strong> • TILS ativos: <strong class='text-emerald-700'>" + (s.totalInterpretesDistintos || 0) + "</strong>";
+      eixoNee.textContent = "NEE Únicos: " + (n.totalUnicos || 0).toLocaleString("pt-BR") + " • TILS ativos: " + (s.totalInterpretesDistintos || 0);
     }
   }
 
@@ -879,42 +881,7 @@
     }
   }
 
-  function filtrarMural(cat, btn) {
-    filtroMuralAtual = cat;
-    document.querySelectorAll(".btn-mural").forEach(function(b) {
-      b.className = "btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer";
-    });
-    btn.className = "btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
-    renderMural();
-  }
-
-  function iniciarArraste(ev, id) {
-    cardArrastadoId = id;
-    ev.dataTransfer.setData("text/plain", id);
-  }
-
-  function permitirDrop(ev, colEl) {
-    ev.preventDefault();
-    colEl.classList.add("drag-over");
-  }
-
-  function sairDrop(colEl) {
-    colEl.classList.remove("drag-over");
-  }
-
-  function soltarCard(ev, novoStatus, colEl) {
-    ev.preventDefault();
-    colEl.classList.remove("drag-over");
-    const id = ev.dataTransfer.getData("text/plain") || cardArrastadoId;
-    cardArrastadoId = null;
-    if (!id) return;
-    const card = LISTA_CARDS.find(function(x) { return x.id === id; });
-    if (card && card.status !== novoStatus) {
-      alternarStatusCard(id, novoStatus);
-    }
-  }
-
-  function renderCardKanban(c) {
+  function renderCardKanbanNode(c) {
     const estilos = {
       URGENTE: { borda: "border-l-4 border-l-rose-500 bg-white", badge: "bg-rose-100 text-rose-800", label: "🔴 Urgente" },
       SEMANA:  { borda: "border-l-4 border-l-blue-600 bg-white", badge: "bg-blue-100 text-blue-800", label: "📅 Semana" },
@@ -928,49 +895,74 @@
     const isConcluido = statusAtual === "CONCLUIDO";
     const aguardandoConfirmacao = cardConfirmandoExclusao === c.id;
 
-    let acaoCheckboxHtml = "";
+    const cardDiv = el("div", "kanban-card border border-slate-200 " + st.borda + " rounded-lg p-3 shadow-2xs flex flex-col justify-between " + (isConcluido ? "opacity-70 bg-slate-50" : ""));
+    cardDiv.draggable = true;
+    cardDiv.addEventListener("dragstart", function(ev) {
+      cardArrastadoId = c.id;
+      ev.dataTransfer.setData("text/plain", c.id);
+    });
+
+    const topBox = el("div");
+    const headerRow = el("div", "flex items-center justify-between gap-1.5 mb-1.5");
+    headerRow.appendChild(el("span", "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full " + st.badge, st.label));
+    headerRow.appendChild(el("span", "text-[9px] text-slate-400 font-medium", c.data || ""));
+
+    const tituloEl = el("h4", "font-bold text-slate-900 text-xs leading-snug " + (isConcluido ? "line-through text-slate-500" : ""), c.titulo || "");
+    const msgEl = el("p", "text-[11px] text-slate-600 mt-1 whitespace-pre-line leading-relaxed", c.mensagem || "");
+
+    topBox.appendChild(headerRow);
+    topBox.appendChild(tituloEl);
+    topBox.appendChild(msgEl);
+
+    const footerRow = el("div", "mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2");
+
     if (isAtivo) {
-      acaoCheckboxHtml =
-        "<button onclick=\"alternarStatusCard('" + c.id + "', 'EM_PROCESSO')\" title='Marcar como Em Processo' class='inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer group'>" +
-          "<span class='w-3.5 h-3.5 rounded-[3px] border-2 border-amber-500 bg-white group-hover:bg-amber-100 inline-flex items-center justify-center transition'></span>" +
-          "<span>Em processo</span>" +
-        "</button>";
+      const btnProc = el("button", "inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer group");
+      btnProc.type = "button";
+      btnProc.appendChild(el("span", "w-3.5 h-3.5 rounded-[3px] border-2 border-amber-500 bg-white group-hover:bg-amber-100 inline-flex items-center justify-center transition"));
+      btnProc.appendChild(el("span", "", "Em processo"));
+      btnProc.addEventListener("click", function() { alternarStatusCard(c.id, "EM_PROCESSO"); });
+      footerRow.appendChild(btnProc);
     } else if (isProcesso) {
-      acaoCheckboxHtml =
-        "<div class='flex items-center gap-2'>" +
-          "<button onclick=\"alternarStatusCard('" + c.id + "', 'CONCLUIDO')\" title='Concluir demanda' class='inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer group'>" +
-            "<span class='w-3.5 h-3.5 rounded-[3px] border-2 border-emerald-600 bg-amber-100 group-hover:bg-emerald-500 group-hover:text-white inline-flex items-center justify-center text-[9px] font-extrabold transition'>✓</span>" +
-            "<span>Concluir</span>" +
-          "</button>" +
-          "<button onclick=\"alternarStatusCard('" + c.id + "', 'ATIVO')\" title='Voltar para Novos' class='text-[10px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer'>↩ Novo</button>" +
-        "</div>";
+      const grp = el("div", "flex items-center gap-2");
+      const btnConc = el("button", "inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer group");
+      btnConc.type = "button";
+      btnConc.appendChild(el("span", "w-3.5 h-3.5 rounded-[3px] border-2 border-emerald-600 bg-amber-100 group-hover:bg-emerald-500 group-hover:text-white inline-flex items-center justify-center text-[9px] font-extrabold transition", "✓"));
+      btnConc.appendChild(el("span", "", "Concluir"));
+      btnConc.addEventListener("click", function() { alternarStatusCard(c.id, "CONCLUIDO"); });
+
+      const btnVoltar = el("button", "text-[10px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer", "↩ Novo");
+      btnVoltar.type = "button";
+      btnVoltar.addEventListener("click", function() { alternarStatusCard(c.id, "ATIVO"); });
+
+      grp.appendChild(btnConc);
+      grp.appendChild(btnVoltar);
+      footerRow.appendChild(grp);
     } else {
-      acaoCheckboxHtml =
-        "<button onclick=\"alternarStatusCard('" + c.id + "', 'EM_PROCESSO')\" title='Reabrir' class='inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer'>" +
-          "<span class='w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center text-[9px] font-extrabold'>✓</span>" +
-          "<span>↩ Reabrir</span>" +
-        "</button>";
+      const btnReabrir = el("button", "inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer");
+      btnReabrir.type = "button";
+      btnReabrir.appendChild(el("span", "w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center text-[9px] font-extrabold", "✓"));
+      btnReabrir.appendChild(el("span", "", "↩ Reabrir"));
+      btnReabrir.addEventListener("click", function() { alternarStatusCard(c.id, "EM_PROCESSO"); });
+      footerRow.appendChild(btnReabrir);
     }
 
-    return "<div draggable='true' ondragstart=\"iniciarArraste(event, '" + c.id + "')\" class='kanban-card border border-slate-200 " + st.borda + " rounded-lg p-3 shadow-2xs flex flex-col justify-between " + (isConcluido ? "opacity-70 bg-slate-50" : "") + "'>" +
-      "<div>" +
-        "<div class='flex items-center justify-between gap-1.5 mb-1.5'>" +
-          "<span class='text-[9px] font-extrabold px-1.5 py-0.5 rounded-full " + st.badge + "'>" + st.label + "</span>" +
-          "<span class='text-[9px] text-slate-400 font-medium'>" + escHtml(c.data || "") + "</span>" +
-        "</div>" +
-        "<h4 class='font-bold text-slate-900 text-xs leading-snug " + (isConcluido ? "line-through text-slate-500" : "") + "'>" + escHtml(c.titulo) + "</h4>" +
-        "<p class='text-[11px] text-slate-600 mt-1 whitespace-pre-line leading-relaxed'>" + escHtml(c.mensagem) + "</p>" +
-      "</div>" +
-      "<div class='mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2'>" +
-        acaoCheckboxHtml +
-        "<div class='flex items-center gap-2 text-[10px] font-semibold shrink-0'>" +
-          "<button onclick=\"prepararEdicao('" + c.id + "')\" class='text-blue-600 hover:underline cursor-pointer'>Editar</button>" +
-          "<button onclick=\"excluirCard('" + c.id + "')\" class='" + (aguardandoConfirmacao ? "bg-rose-600 text-white px-1.5 py-0.5 rounded font-bold" : "text-rose-500 hover:underline") + " cursor-pointer transition'>" +
-            (aguardandoConfirmacao ? "Confirmar?" : "Excluir") +
-          "</button>" +
-        "</div>" +
-      "</div>" +
-    "</div>";
+    const actionsRight = el("div", "flex items-center gap-2 text-[10px] font-semibold shrink-0");
+    const btnEdit = el("button", "text-blue-600 hover:underline cursor-pointer", "Editar");
+    btnEdit.type = "button";
+    btnEdit.addEventListener("click", function() { prepararEdicao(c.id); });
+
+    const btnDel = el("button", (aguardandoConfirmacao ? "bg-rose-600 text-white px-1.5 py-0.5 rounded font-bold" : "text-rose-500 hover:underline") + " cursor-pointer transition", aguardandoConfirmacao ? "Confirmar?" : "Excluir");
+    btnDel.type = "button";
+    btnDel.addEventListener("click", function() { excluirCard(c.id); });
+
+    actionsRight.appendChild(btnEdit);
+    actionsRight.appendChild(btnDel);
+    footerRow.appendChild(actionsRight);
+
+    cardDiv.appendChild(topBox);
+    cardDiv.appendChild(footerRow);
+    return cardDiv;
   }
 
   function renderMural() {
@@ -983,17 +975,20 @@
     document.getElementById("countColProcesso").textContent = emProcesso.length;
     document.getElementById("countColConcluido").textContent = concluidos.length;
 
-    document.getElementById("listColAtivo").innerHTML = novos.length
-      ? novos.map(renderCardKanban).join("")
-      : "<div class='text-center py-6 text-[11px] text-slate-400 italic'>Nenhum card novo.</div>";
+    const lAtivo = document.getElementById("listColAtivo");
+    lAtivo.innerHTML = "";
+    if (!novos.length) lAtivo.appendChild(el("div", "text-center py-6 text-[11px] text-slate-400 italic", "Nenhum card novo."));
+    else novos.forEach(function(c) { lAtivo.appendChild(renderCardKanbanNode(c)); });
 
-    document.getElementById("listColProcesso").innerHTML = emProcesso.length
-      ? emProcesso.map(renderCardKanban).join("")
-      : "<div class='text-center py-6 text-[11px] text-amber-700/60 italic'>Marque ou arraste um card para cá.</div>";
+    const lProc = document.getElementById("listColProcesso");
+    lProc.innerHTML = "";
+    if (!emProcesso.length) lProc.appendChild(el("div", "text-center py-6 text-[11px] text-amber-700/60 italic", "Marque ou arraste um card para cá."));
+    else emProcesso.forEach(function(c) { lProc.appendChild(renderCardKanbanNode(c)); });
 
-    document.getElementById("listColConcluido").innerHTML = concluidos.length
-      ? concluidos.map(renderCardKanban).join("")
-      : "<div class='text-center py-6 text-[11px] text-emerald-700/60 italic'>Nenhum card concluído ainda.</div>";
+    const lConc = document.getElementById("listColConcluido");
+    lConc.innerHTML = "";
+    if (!concluidos.length) lConc.appendChild(el("div", "text-center py-6 text-[11px] text-emerald-700/60 italic", "Nenhum card concluído ainda."));
+    else concluidos.forEach(function(c) { lConc.appendChild(renderCardKanbanNode(c)); });
   }
 
   async function enviarAcaoMural(payload) {
@@ -1081,11 +1076,43 @@
     enviarAcaoMural({ action: "DELETE", id: id });
   }
 
-  window.addEventListener("error", function(ev) {
-    mostrarErroNaTela("Erro de script: " + ev.message);
+  document.querySelectorAll(".btn-mural").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      filtroMuralAtual = btn.getAttribute("data-cat") || "TODOS";
+      document.querySelectorAll(".btn-mural").forEach(function(b) {
+        b.className = "btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer";
+      });
+      btn.className = "btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
+      renderMural();
+    });
   });
 
+  document.querySelectorAll(".kanban-col").forEach(function(colEl) {
+    colEl.addEventListener("dragover", function(ev) {
+      ev.preventDefault();
+      colEl.classList.add("drag-over");
+    });
+    colEl.addEventListener("dragleave", function() {
+      colEl.classList.remove("drag-over");
+    });
+    colEl.addEventListener("drop", function(ev) {
+      ev.preventDefault();
+      colEl.classList.remove("drag-over");
+      const novoStatus = colEl.getAttribute("data-status");
+      const id = ev.dataTransfer.getData("text/plain") || cardArrastadoId;
+      cardArrastadoId = null;
+      if (!id || !novoStatus) return;
+      const card = LISTA_CARDS.find(function(x) { return x.id === id; });
+      if (card && card.status !== novoStatus) {
+        alternarStatusCard(id, novoStatus);
+      }
+    });
+  });
+
+  document.getElementById("btnSalvarCard").addEventListener("click", salvarCardMural);
+  document.getElementById("btnCancelarEdit").addEventListener("click", cancelarEdicao);
   document.getElementById("btnAtualizarBases").addEventListener("click", carregarTodasBases);
+
   carregarTodasBases();
 </script>
 </body>

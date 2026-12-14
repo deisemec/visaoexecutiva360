@@ -527,8 +527,17 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycby00XF4dX0my10DjVnZkdYqyK4fUBJgCh7O68bqcFi_yYCN-u8WaxsXh8WNp0cBT1YL/exec";
   const API_URL_NEE_LIBRAS = "https://script.google.com/macros/s/AKfycbxFAfR_9LTkDTRaDV-HNe359xLMS3OErca-8gb7NMfkTIHRNjGAu-IWtNdyVc7Di2dvOA/exec";
-  const API_URL_MP = "https://script.google.com/macros/s/AKfycbxUqJKY3KGTyZa1ZxoiAYvpC-gcVxc7fgzI7pnR7u3JWIfZBUEA43ZJdE_0-XIgEi0r/exec";
   const API_URL_AEE = "https://script.google.com/macros/s/AKfycbyzUce2hcl5Qd9rsghgmdrfNScQJxvc1qK6YZFAA8Bu_LmfN2LpmamTAIL2uV9oss3K/exec";
+
+  const MP_SHEET_ID = "1Gpd4OZs8kZCi11sfdrxhQIArh8zbnU9WpAqqyo549h0";
+  const MP_ABAS_CONFIG = [
+    { nome: "CUMPRIMENTO JUDICIAL - URGENTÍSSIMOS", gid: "1906654553", range: "A4:H", urgente: true },
+    { nome: "JUDICIAL - ANALISANDO", gid: "633110090", range: "A4:H", urgente: true },
+    { nome: "RESPONDIDO- COMPRIMENTO JUDICIAL", gid: "1285389440", range: "A4:H", urgente: false },
+    { nome: "MP- ANALISANDO", gid: "1272138542", range: "A5:I", urgente: false },
+    { nome: "MP- RESPONDIDO", gid: "1307218185", range: "A5:I", urgente: false },
+    { nome: "Processos Atualização Continua", gid: "916216326", range: "A5:J", urgente: false }
+  ];
 
   let LISTA_CARDS = [];
   let filtroMuralAtual = "TODOS";
@@ -591,6 +600,111 @@
     } catch (e) {
       throw new Error(nomeApi + ": Retorno não é JSON (verifique permissão Qualquer pessoa)");
     }
+  }
+
+  async function lerAbaMPViaGviz(aba) {
+    const url = "https://docs.google.com/spreadsheets/d/" + MP_SHEET_ID +
+      "/gviz/tq?tqx=out:json&headers=1&gid=" + encodeURIComponent(aba.gid) +
+      "&range=" + encodeURIComponent(aba.range) + "&_=" + Date.now();
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) throw new Error("MP-PI (" + aba.nome + "): HTTP " + resp.status);
+    const raw = await resp.text();
+    const i1 = raw.indexOf("{");
+    const i2 = raw.lastIndexOf("}");
+    if (i1 < 0 || i2 < i1) throw new Error("MP-PI: resposta inválida");
+    const json = JSON.parse(raw.slice(i1, i2 + 1));
+
+    let cols = (json.table && json.table.cols ? json.table.cols : []).map(function(c, idx) {
+      return norm(c.label || c.id || ("COL_" + idx));
+    });
+    let rows = (json.table && json.table.rows) ? json.table.rows : [];
+
+    if (!cols.some(function(c) { return c.indexOf("PROCESSO") !== -1; }) && rows.length) {
+      const primeira = (rows[0].c || []).map(function(c) { return norm(c ? c.v : ""); });
+      if (primeira.some(function(v) { return v.indexOf("PROCESSO") !== -1; })) {
+        cols = primeira;
+        rows = rows.slice(1);
+      }
+    }
+
+    const idxProc = cols.findIndex(function(c) { return c.indexOf("PROCESSO") !== -1; });
+    const idxEscola = cols.findIndex(function(c) { return c.indexOf("CMEI") !== -1 || c.indexOf("ESCOLA") !== -1; });
+    const idxStatus = cols.findIndex(function(c) { return c.indexOf("STATUS") !== -1; });
+
+    const registros = [];
+    rows.forEach(function(r) {
+      const vals = (r.c || []).map(function(c) { return c && c.v != null ? String(c.v).trim() : ""; });
+      const proc = idxProc >= 0 ? vals[idxProc] : vals[0];
+      if (!proc) return;
+      registros.push({
+        aba: aba.nome,
+        urgente: aba.urgente,
+        processo: proc,
+        escola: idxEscola >= 0 ? vals[idxEscola] : "",
+        status: idxStatus >= 0 ? vals[idxStatus] : ""
+      });
+    });
+    return registros;
+  }
+
+  async function carregarDadosMPDiretoDaPlanilha() {
+    const listas = await Promise.all(MP_ABAS_CONFIG.map(lerAbaMPViaGviz));
+    const todos = [].concat.apply([], listas);
+
+    let emAnalise = 0;
+    let pendentes = 0;
+    let resolvidos = 0;
+    const mapaUnidades = {};
+
+    todos.forEach(function(item) {
+      const st = norm(item.status);
+      const isResolvido =
+        st.indexOf("RESOLVID") !== -1 ||
+        st.indexOf("RESPONDID") !== -1 ||
+        st.indexOf("DOC ENVIADO") !== -1 ||
+        st.indexOf("ENVIADO AJU") !== -1 ||
+        st.indexOf("SEMCASP") !== -1;
+
+      if (isResolvido) {
+        resolvidos++;
+        return;
+      }
+
+      const isPendenteDoc =
+        st.indexOf("AGUARD") !== -1 ||
+        st.indexOf("PENDENTE") !== -1 ||
+        st.indexOf("ENCAMINHADO") !== -1;
+
+      if (isPendenteDoc) {
+        pendentes++;
+      } else {
+        emAnalise++;
+      }
+
+      const nomeUnidade = (item.escola && item.escola !== "-" ? item.escola : item.aba || "Unidade não informada").split("\n")[0].trim();
+      if (!mapaUnidades[nomeUnidade]) {
+        mapaUnidades[nomeUnidade] = { nome: nomeUnidade, qtd: 0, emAnalise: 0, pendentes: 0, urgentes: 0 };
+      }
+      mapaUnidades[nomeUnidade].qtd++;
+      if (isPendenteDoc) mapaUnidades[nomeUnidade].pendentes++;
+      else mapaUnidades[nomeUnidade].emAnalise++;
+      if (item.urgente) mapaUnidades[nomeUnidade].urgentes++;
+    });
+
+    const rankingUnidades = Object.values(mapaUnidades).sort(function(a, b) {
+      if (b.urgentes !== a.urgentes) return b.urgentes - a.urgentes;
+      return b.qtd - a.qtd;
+    });
+
+    return {
+      status: "ok",
+      kpis: {
+        emAnalise: emAnalise,
+        pendentes: pendentes,
+        resolvidos: resolvidos
+      },
+      rankingUnidades: rankingUnidades
+    };
   }
 
   function aplicarDadosAEENaTela(payloadAEE) {
@@ -917,14 +1031,10 @@
       })
       .catch(function(err) { erros.push(err.message); });
 
-    const pMP = fetchJsonSeguro(API_URL_MP, "API MP-PI")
+    const pMP = carregarDadosMPDiretoDaPlanilha()
       .then(function(json) {
-        if (json && json.status === "ok") {
-          aplicarDadosMPNaTela(json);
-          sucessos++;
-        } else {
-          erros.push("MP-PI: " + (json && json.message ? json.message : "resposta inesperada"));
-        }
+        aplicarDadosMPNaTela(json);
+        sucessos++;
       })
       .catch(function(err) { erros.push(err.message); });
 

@@ -1240,10 +1240,16 @@
   document.getElementById("btnAtualizarBases").addEventListener("click", carregarTodasBases);
 
   // =========================================================================
-  // CONTROLE DE ACESSO (OPÇÃO 2 • VALIDAÇÃO + LOG NO APPS SCRIPT, SEM TOKEN)
+  // CONTROLE DE ACESSO (LIBERAÇÃO IMEDIATA + LOG EM SEGUNDO PLANO)
   // =========================================================================
   const AUTH_API_URL = "https://script.google.com/macros/s/AKfycbzyH_N1J6UX-Z59huOerooWzn8JsKcdbP8CgY9rzVKpGO-QZ97ph7z4r4_sfZH-VfokKw/exec";
   const CHAVE_SESSAO_360 = "dei_visao360_email_sessao";
+
+  const EMAILS_AUTORIZADOS_360 = [
+    "thayfreitas0792@gmail.com",
+    "thayfreitas@gmail.com",
+    "deisemec2025@gmail.com"
+  ];
 
   function salvarEmailSessao(email) {
     try { sessionStorage.setItem(CHAVE_SESSAO_360, email); } catch (e) {}
@@ -1317,12 +1323,27 @@
     }
   }
 
-  async function validarEmailAcesso360(ev) {
+  function registrarLogAcessoSegundoPlano(email) {
+    if (!AUTH_API_URL || AUTH_API_URL.indexOf("COLE_AQUI_") === 0) return;
+    try {
+      fetch(AUTH_API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          email: email,
+          origem: "Visão 360°",
+          userAgent: navigator.userAgent || ""
+        })
+      }).catch(function() {});
+    } catch (e) {}
+  }
+
+  function validarEmailAcesso360(ev) {
     ev.preventDefault();
     limparErroAcesso();
 
     const input = document.getElementById("inputEmailAcesso360");
-    const btn = document.getElementById("btnConfirmarAcesso360");
     const email = (input ? input.value : "").trim().toLowerCase();
 
     if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
@@ -1331,58 +1352,15 @@
       return;
     }
 
-    if (!AUTH_API_URL || AUTH_API_URL.indexOf("COLE_AQUI_") === 0) {
-      mostrarErroAcesso("Configure a variável AUTH_API_URL com a URL /exec do Apps Script de acesso.");
+    if (!EMAILS_AUTORIZADOS_360.includes(email)) {
+      mostrarErroAcesso("E-mail não autorizado para acessar a Visão Executiva 360°.");
       return;
     }
 
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "Verificando...";
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(function() { controller.abort(); }, 20000);
-
-    try {
-      const resp = await fetch(AUTH_API_URL, {
-        method: "POST",
-        redirect: "follow",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          email: email,
-          origem: "Visão 360°",
-          userAgent: navigator.userAgent || ""
-        }),
-        signal: controller.signal
-      });
-
-      if (!resp.ok) {
-        throw new Error("HTTP " + resp.status);
-      }
-
-      const json = await resp.json();
-      if (json && json.ok === true) {
-        const emailValidado = json.email || email;
-        salvarEmailSessao(emailValidado);
-        liberarPainel360(emailValidado);
-        carregarTodasBases();
-      } else {
-        mostrarErroAcesso((json && json.mensagem) ? json.mensagem : "E-mail não autorizado.");
-      }
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        mostrarErroAcesso("Tempo limite esgotado ao validar o e-mail. Tente novamente.");
-      } else {
-        mostrarErroAcesso("Não foi possível conectar ao servidor de acesso. Verifique a URL e a permissão 'Qualquer pessoa' do Apps Script.");
-      }
-    } finally {
-      clearTimeout(timer);
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "Confirmar Acesso";
-      }
-    }
+    salvarEmailSessao(email);
+    liberarPainel360(email);
+    carregarTodasBases();
+    registrarLogAcessoSegundoPlano(email);
   }
 
   function inicializarControleAcesso360() {
@@ -1393,7 +1371,7 @@
     if (btnSair) btnSair.addEventListener("click", bloquearPainel360);
 
     const emailSalvo = lerEmailSessao();
-    if (emailSalvo) {
+    if (emailSalvo && EMAILS_AUTORIZADOS_360.includes(emailSalvo)) {
       liberarPainel360(emailSalvo);
       carregarTodasBases();
     } else {

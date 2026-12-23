@@ -3,586 +3,416 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestão Thayane — Cockpit Executivo DEI 2027</title>
+  <title>Visão Executiva 360° — DEI SEMEC</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #F1F5F9; color: #0F172A; }
-    .exec-card { background: #FFFFFF; border: 1px solid #E2E8F0; transition: all 0.2s ease; }
-    .exec-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.1); }
+    .glass-card { background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
 
-    .ticker-track {
+    /* Ticker executivo contínuo estilo TV */
+    .ticker-executivo-track {
       display: flex;
       align-items: center;
-      gap: 1.75rem;
+      gap: 1.5rem;
       width: max-content;
-      animation: tickerTvScroll 65s linear infinite;
+      animation: tickerExecutivoScroll 68s linear infinite;
     }
-    .ticker-wrapper:hover .ticker-track { animation-play-state: paused; }
-    @keyframes tickerTvScroll {
+    .ticker-executivo-wrapper:hover .ticker-executivo-track {
+      animation-play-state: paused;
+    }
+    @keyframes tickerExecutivoScroll {
       0% { transform: translateX(0%); }
       100% { transform: translateX(-50%); }
     }
 
-    @keyframes girarBotao {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .girando-agora {
-      animation: girarBotao 0.8s linear infinite;
-      transform-origin: center;
-    }
-
-    .kanban-col { transition: background-color 0.2s ease, border-color 0.2s ease; }
-    .kanban-col.drag-over { background-color: #EFF6FF !important; border-color: #3B82F6 !important; }
+    /* Kanban drag & drop */
     .kanban-card { cursor: grab; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-    .kanban-card:active { cursor: grabbing; }
+    .kanban-card:active { cursor: grabbing; transform: scale(0.99); }
+    .kanban-col.drag-over {
+      outline: 2px dashed #2563EB;
+      outline-offset: -2px;
+      background-color: #EFF6FF !important;
+    }
   </style>
 </head>
-<body class="p-3 md:p-6">
+<body class="min-h-screen">
 
-  <!-- TELA DE BLOQUEIO: CONFIRMAÇÃO DE E-MAIL (OPÇÃO 2 • VALIDAÇÃO + LOG NO APPS SCRIPT) -->
-  <div id="telaBloqueio360" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-md bg-slate-900/90 border border-white/15 rounded-2xl p-6 md:p-8 shadow-2xl text-white">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-4">
-        ★ Acesso Exclusivo • Gestão
+  <!-- TELA DE BLOQUEIO — VALIDAÇÃO DE E-MAIL (APPS SCRIPT + LOG) -->
+  <div id="telaBloqueio360" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-2xl border border-white/20 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-950 to-blue-950 p-6 text-white">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          Acesso Restrito • DEI SEMEC
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">Visão Executiva 360°</h1>
+        <p class="text-xs text-slate-300 mt-1">Confirme seu e-mail autorizado para acessar o cockpit executivo e registrar a sessão.</p>
       </div>
-      <h1 class="text-xl md:text-2xl font-extrabold tracking-tight leading-snug">
-        Gestão Thayane Freitas — Visão 360°
-      </h1>
-      <p class="text-slate-300 text-xs md:text-sm mt-2 leading-relaxed">
-        Área restrita à chefia da Divisão de Educação Inclusiva (DEI). Confirme seu e-mail autorizado para liberar o cockpit executivo.
-      </p>
-
-      <form id="formAcesso360" class="mt-6 space-y-3" novalidate>
+      <form id="formAcesso360" class="p-6 space-y-4">
         <div>
-          <label for="inputEmailAcesso360" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+          <label for="inputEmailAcesso360" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
             E-mail autorizado
           </label>
           <input
-            id="inputEmailAcesso360"
             type="email"
+            id="inputEmailAcesso360"
+            required
             autocomplete="email"
             placeholder="nome@dominio.com"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/20 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-white placeholder-slate-500 text-sm outline-none transition"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm text-slate-900"
           />
         </div>
-
-        <div id="erroAcesso360" class="hidden rounded-xl bg-rose-950/90 border border-rose-500/50 text-rose-200 text-xs px-3.5 py-2.5 leading-relaxed"></div>
-
+        <div id="erroAcesso360" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
         <button
-          id="btnConfirmarAcesso360"
           type="submit"
-          class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-lg transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          id="btnConfirmarAcesso360"
+          class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-bold text-sm transition cursor-pointer"
         >
           Confirmar Acesso
         </button>
+        <p class="text-[11px] text-slate-400 text-center">
+          Tentativas autorizadas e negadas são registradas na auditoria interna da DEI.
+        </p>
       </form>
-
-      <p class="text-[11px] text-slate-400 mt-5 text-center">
-        Os acessos e tentativas são registrados no log de auditoria da DEI.
-      </p>
     </div>
   </div>
 
-  <!-- CONTEÚDO PROTEGIDO: INICIA OCULTO E NÃO CARREGA AS 4 APIS ATÉ VALIDAR O E-MAIL -->
-  <div id="conteudoProtegido360" class="hidden">
+  <!-- CONTEÚDO PROTEGIDO DO PAINEL -->
+  <div id="conteudoProtegido360" class="hidden p-3 md:p-6 max-w-[1440px] mx-auto">
 
-    <!-- FAIXA 0: CABEÇALHO DA CHEFIA -->
-    <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 text-white rounded-2xl p-6 md:p-8 mb-6 shadow-lg border border-slate-800">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- BARRA DE SESSÃO ATIVA -->
+    <div id="barraSessao360" class="hidden items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2 mb-4 shadow-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span id="emailSessaoAtiva" class="text-xs font-semibold text-slate-700 truncate">Acesso: --</span>
+      </div>
+      <button
+        type="button"
+        id="btnSair360"
+        class="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-3 py-1 rounded-lg transition cursor-pointer"
+      >
+        Sair
+      </button>
+    </div>
+
+    <!-- CABEÇALHO EXECUTIVO + TICKER + 4 KPI CARDS MACRO -->
+    <header class="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 text-white rounded-2xl p-6 md:p-8 mb-6 shadow-lg border border-slate-800 relative overflow-hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
-            ★ Cockpit Executivo da Chefia • DEI SEMEC
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            SEMEC Teresina • Cockpit Executivo DEI 2027
           </div>
-          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Gestão Thayane Freitas — Visão 360°</h1>
+          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Visão Executiva 360°</h1>
           <p class="text-slate-300 text-xs md:text-sm mt-1 max-w-2xl">
-            Comando centralizado da Divisão de Educação Inclusiva: indicadores da rede, governança administrativa da equipe, memorandos, férias, formação e demandas jurídicas.
+            Painel estratégico consolidado sob gestão de Thayane Freitas — monitoramento em tempo real de NEE, AAI, Salas AEE, Libras e demandas MP-PI.
           </p>
         </div>
-
-        <!-- BOTÃO ATUALIZAR BASES -->
-        <div class="flex flex-col items-start md:items-end gap-1.5 shrink-0">
-          <button id="btnAtualizarBases" type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/20 text-emerald-300 text-xs font-bold tracking-wide shadow-sm transition cursor-pointer">
-            <svg id="iconSpinAtualizar" class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-              <path d="M3 3v5h5"/>
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-              <path d="M16 16h5v5"/>
-            </svg>
-            <span id="txtBtnAtualizar">Atualizar Bases</span>
+        <div class="flex flex-col items-start md:items-end gap-2">
+          <button
+            type="button"
+            id="btnAtualizarBases"
+            class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 disabled:opacity-60 border border-white/15 text-emerald-300 font-semibold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer"
+          >
+            <svg id="iconAtualizarBases" class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            Atualizar Bases
           </button>
-          <span id="statusApiThay" class="text-[11px] text-slate-300 font-medium">
-            Aguardando inicialização...
-          </span>
-          <!-- SESSÃO ATIVA + BOTÃO SAIR / BLOQUEAR -->
-          <div id="barraSessao360" class="hidden items-center gap-2 mt-1">
-            <span id="emailSessaoAtiva" class="text-[10px] text-amber-200/90 font-medium truncate max-w-[200px]"></span>
-            <button id="btnSair360" type="button"
-              class="px-2.5 py-0.5 rounded-full bg-white/5 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/40 text-[10px] text-slate-300 hover:text-rose-200 font-bold transition cursor-pointer">
-              Sair / Bloquear
-            </button>
-          </div>
+          <span id="statusSincronizacao" class="text-[11px] text-slate-400">Aguardando validação...</span>
         </div>
       </div>
 
-      <!-- CAIXA DE DIAGNÓSTICO DE ERRO -->
-      <div id="boxErroDiagnostico" class="hidden mt-4 bg-rose-950/90 border border-rose-500/50 text-rose-200 text-xs rounded-xl px-4 py-2.5"></div>
+      <!-- AVISO DE ERRO DE API -->
+      <div id="boxErroApis" class="hidden mt-4 bg-rose-500/20 border border-rose-400/40 text-rose-100 text-xs font-medium rounded-xl px-4 py-2.5"></div>
 
-      <!-- FAIXA DINÂMICA ESTILO TV TICKER -->
+      <!-- FAIXA DINÂMICA / TICKER EXECUTIVO -->
       <div class="mt-5 pt-4 border-t border-white/10">
-        <div class="bg-slate-950/70 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-3 overflow-hidden">
-          <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
-            <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
-            <span>Boletim DEI</span>
+        <div class="bg-slate-950/75 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-3 overflow-hidden">
+          <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-ping"></span>
+            Ao Vivo • DEI
           </span>
-          <div class="ticker-wrapper relative flex-1 overflow-hidden select-none">
-            <div id="tickerExecutivoTrack" class="ticker-track">
-              <span class="text-xs text-slate-300 font-medium">Conectando ao Monitoramento, Salas AEE, MP-PI e Estudantes NEE & Libras...</span>
+          <div class="ticker-executivo-wrapper relative flex-1 overflow-hidden select-none">
+            <div id="tickerExecutivoTrack" class="ticker-executivo-track">
+              <span class="text-xs text-slate-300 font-medium">Sincronizando indicadores executivos da rede...</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- FAIXA 1: 4 KPIS MACRO AO VIVO -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-white/10">
+      <!-- 4 KPI CARDS MACRO -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-white/10">
+
+        <!-- KPI 1: UNIDADES & ESTUDANTES -->
         <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Unidades na Rede</div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Unidades & Estudantes</span>
+              <span class="text-sm">🏫</span>
+            </div>
             <div id="thayUnidades" class="text-2xl md:text-3xl font-extrabold text-white mt-1">--</div>
-            <div class="text-[11px] text-blue-300 mt-0.5">Escolas e CMEIs mapeados</div>
+            <p class="text-[11px] text-blue-300 mt-0.5">Escolas e CMEIs na base ativa</p>
           </div>
           <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-1.5 text-[11px] font-bold">
-            <span class="text-blue-200">Total PCD: <span id="thayTotalPCD" class="text-white">--</span></span>
+            <span class="text-blue-200">NEE/PCD: <span id="thayTotalPCD" class="text-white">--</span></span>
             <span class="text-white/20">|</span>
-            <span class="text-emerald-300">Total AEE: <span id="thayTotalAEE" class="text-white">--</span></span>
+            <span class="text-emerald-300">AEE: <span id="thayTotalAEE" class="text-white">--</span></span>
           </div>
         </div>
 
+        <!-- KPI 2: DEMANDA TOTAL AAI -->
         <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Demanda Total AAI</div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Demanda Total AAI</span>
+              <span class="text-sm">👥</span>
+            </div>
             <div id="thayAAI" class="text-2xl md:text-3xl font-extrabold text-white mt-1">--</div>
+            <p id="thayAAISub" class="text-[11px] text-indigo-300 mt-0.5">Manhã: -- | Tarde: --</p>
           </div>
-          <div id="thayAAISub" class="text-[11px] text-indigo-300 mt-2">Manhã: -- | Tarde: --</div>
+          <p class="text-[11px] text-slate-300 mt-2.5 pt-2 border-t border-white/10">Necessidade consolidada na rede</p>
         </div>
 
+        <!-- KPI 3: SALAS & PROF. AEE -->
         <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Salas AEE Ativas</div>
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Salas AEE (c/ prof.)</span>
+              <span class="text-sm">🎓</span>
+            </div>
+            <div class="flex flex-wrap items-baseline gap-2 mt-1">
               <span id="thayAEE" class="text-2xl md:text-3xl font-extrabold text-emerald-400">--</span>
               <span id="thayAEESem" class="text-[11px] font-bold text-amber-300">(-- s/ prof.)</span>
             </div>
           </div>
-          <div id="thayAEESub" class="text-[11px] text-slate-300 mt-2">Cobertura especializada</div>
+          <p id="thayAEESub" class="text-[11px] text-slate-300 mt-2.5 pt-2 border-t border-white/10">Total mapeado: -- turmas AEE</p>
         </div>
 
-        <!-- CARD EXCLUSIVO MP-PI / JUDICIAL -->
+        <!-- KPI 4: MP-PI / JUDICIAL -->
         <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex flex-col justify-between">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Alertas MP-PI / Judicial</div>
-            <div id="thayMPStatusBadges" class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 mt-1.5">
-              <span class="text-sm font-bold text-slate-300">Sincronizando...</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Demandas MP-PI / Judicial</span>
+              <span class="text-sm">⚖️</span>
+            </div>
+            <div id="thayMPStatusBadges" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-1.5">
+              <span class="text-xs font-bold text-slate-300">Sincronizando...</span>
             </div>
           </div>
-          <div id="thayMPRes" class="text-[11px] text-emerald-300 mt-2">-- resolvidos</div>
+          <p id="thayMPRes" class="text-[11px] text-emerald-300 mt-2.5 pt-2 border-t border-white/10">-- resolvidos</p>
         </div>
-      </div>
-    </div>
 
-    <!-- SEÇÃO 1: GOVERNANÇA INTERNA & CONTROLES ADMINISTRATIVOS DA CHEFIA -->
-    <div class="mb-6">
+      </div>
+    </header>
+
+    <!-- RADAR DE PENDÊNCIAS CRÍTICAS -->
+    <section class="mb-6">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">1. Governança Interna & Controles da Equipe DEI</h2>
-        <span class="text-xs text-slate-500">Fluxo Administrativo & RH</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <a href="https://docs.google.com/spreadsheets/d/1ZEyNwcSAo4TINLKzmySL3vxggsiYzqF4SPI4Fmj7rTs/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-blue-600 flex flex-col justify-between group">
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <span class="text-xl">📑</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Expediente</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm group-hover:text-blue-700">Controle de Memorandos & Despachos SEI</h3>
-            <p class="text-xs text-slate-500 mt-1">Numeração oficial de memorandos de contratação AAI, processos SEI e despachos enviados.</p>
-          </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-blue-600 flex justify-between">
-            <span>Abrir Controle DEI</span><span>↗</span>
-          </div>
-        </a>
-
-        <a href="https://docs.google.com/spreadsheets/d/1ZEyNwcSAo4TINLKzmySL3vxggsiYzqF4SPI4Fmj7rTs/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-emerald-500 flex flex-col justify-between group">
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <span class="text-xl">🏖️</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Equipe DEI</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm group-hover:text-emerald-700">Controle de Férias & Escala Técnica</h3>
-            <p class="text-xs text-slate-500 mt-1">Períodos programados, saldos de dias e cobertura das técnicas e analistas da divisão.</p>
-          </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-emerald-600 flex justify-between">
-            <span>Consultar Férias</span><span>↗</span>
-          </div>
-        </a>
-
-        <a href="https://docs.google.com/spreadsheets/d/1ZEyNwcSAo4TINLKzmySL3vxggsiYzqF4SPI4Fmj7rTs/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-indigo-500 flex flex-col justify-between group">
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <span class="text-xl">📊</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">Produtividade</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm group-hover:text-indigo-700">Relatório Semanal & Superintendentes</h3>
-            <p class="text-xs text-slate-500 mt-1">Acompanhamento das entregas semanais por técnica e visitas conjuntas nas unidades.</p>
-          </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-indigo-600 flex justify-between">
-            <span>Ver Relatórios</span><span>↗</span>
-          </div>
-        </a>
-
-        <a href="https://docs.google.com/spreadsheets/d/1HVywh9Y_jkwxtFZEyFv3nhKxHGikrK7O/edit?usp=sharing&ouid=115179581410874308658&rtpof=true&sd=true" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-5 border-t-4 border-t-amber-500 flex flex-col justify-between group">
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <span class="text-xl">🎓</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800">Estágio CIEE</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm group-hover:text-amber-700">Vagas CIEE</h3>
-            <p class="text-xs text-slate-500 mt-1">Controle executivo de vagas CIEE disponíveis, lotações e encaminhamentos nas unidades.</p>
-          </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-amber-600 flex justify-between">
-            <span>Abrir Planilha CIEE</span><span>↗</span>
-          </div>
-        </a>
-      </div>
-    </div>
-
-    <!-- SEÇÃO 2: MURAL KANBAN DE DIRETRIZES & RECADOS DA CHEFIA -->
-    <div class="mb-6">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">2. Mural de Diretrizes, Decisões & Recados da Semana</h2>
-        <span class="text-xs text-slate-500">Fluxo Kanban • Marque a caixa ou arraste o card entre colunas</span>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
-          <div>
-            <h3 class="text-sm md:text-base font-bold text-slate-900">Quadro Operacional da Chefia (Novos → Em Processo → Concluídos)</h3>
-            <p class="text-[11px] text-slate-500">Tudo salvo automaticamente na nuvem da DEI.</p>
-          </div>
-          <div id="filtrosMuralBox" class="flex gap-1 bg-slate-100 p-1 rounded-xl self-start">
-            <button type="button" data-cat="TODOS" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
-            <button type="button" data-cat="URGENTE" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">🔴 Urgentes</button>
-            <button type="button" data-cat="SEMANA" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">📅 Semana</button>
-            <button type="button" data-cat="RECADO" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">💬 Recados</button>
-          </div>
+        <div>
+          <h2 class="text-base md:text-lg font-extrabold text-slate-900">Radar de Pendências Críticas</h2>
+          <p class="text-xs text-slate-500">Prioridades imediatas extraídas automaticamente das bases ativas da DEI.</p>
         </div>
-
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-5">
-          <input type="hidden" id="editCardId" value="" />
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mb-2.5">
-            <div>
-              <select id="cardCategoria" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-blue-600">
-                <option value="URGENTE">🔴 Urgente / Hoje</option>
-                <option value="SEMANA" selected>📅 Pauta da Semana</option>
-                <option value="RECADO">💬 Recado Geral</option>
-              </select>
-            </div>
-            <div class="sm:col-span-3">
-              <input type="text" id="cardTitulo" placeholder="Título da diretriz ou recado (ex: Prazo MP-PI Sexta-feira)..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600" />
-            </div>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <textarea id="cardMensagem" rows="1" placeholder="Descrição, responsáveis ou encaminhamentos..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600 resize-y"></textarea>
-            <div class="flex items-center justify-end gap-2 shrink-0">
-              <button type="button" id="btnCancelarEdit" class="hidden px-3 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100 cursor-pointer">
-                Cancelar
-              </button>
-              <button type="button" id="btnSalvarCard" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
-                + Novo Card
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div id="colKanbanAtivo" data-status="ATIVO" class="kanban-col bg-slate-50/70 border border-dashed border-slate-300 rounded-xl p-3 flex flex-col min-h-[220px]">
-            <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-slate-200">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-blue-600"></span> Novos / Diretrizes
-              </span>
-              <span id="countColAtivo" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
-            </div>
-            <div id="listColAtivo" class="space-y-2.5 flex-1"></div>
-          </div>
-
-          <div id="colKanbanProcesso" data-status="EM_PROCESSO" class="kanban-col bg-amber-50/30 border border-dashed border-amber-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
-            <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-amber-200">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Em Processo
-              </span>
-              <span id="countColProcesso" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
-            </div>
-            <div id="listColProcesso" class="space-y-2.5 flex-1"></div>
-          </div>
-
-          <div id="colKanbanConcluido" data-status="CONCLUIDO" class="kanban-col bg-emerald-50/30 border border-dashed border-emerald-300/80 rounded-xl p-3 flex flex-col min-h-[220px]">
-            <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-emerald-200">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Concluídos
-              </span>
-              <span id="countColConcluido" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
-            </div>
-            <div id="listColConcluido" class="space-y-2.5 flex-1"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- SEÇÃO 3: RADAR DE ALERTAS & PENDÊNCIAS CRÍTICAS DA DIVISÃO -->
-    <div class="mb-6">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">3. Radar de Alertas & Pendências Críticas da Divisão</h2>
-        <span class="text-xs text-slate-500">Prioridades de Ação Imediata</span>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <div class="bg-white border border-slate-200 border-l-4 border-l-rose-600 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Déficit AAI</span>
-              <span id="radarTotalVagasAAI" class="text-xs font-extrabold text-rose-600">-- vagas</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm mb-2">Maior Déficit de Auxiliares</h3>
-            <div id="radarListaVagasAAI" class="space-y-1.5 text-xs text-slate-600">
-              <div class="text-slate-400 italic">Analisando vagas abertas...</div>
-            </div>
+        <!-- RADAR 1: DÉFICIT AAI -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-rose-700">⚠️ Déficit AAI</span>
+            <span id="radarTotalVagasAAI" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">--</span>
           </div>
-          <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-bold text-rose-600 hover:underline flex justify-between">
-            <span>Ver todas no Monitoramento</span><span>↗</span>
-          </a>
+          <div id="radarListaVagasAAI" class="space-y-1.5 text-xs text-slate-500">Carregando...</div>
         </div>
 
-        <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Salas AEE</span>
-              <span id="radarTotalSemProfAEE" class="text-xs font-extrabold text-amber-700">-- descobertas</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm mb-2">Salas AEE sem Professor</h3>
-            <div id="radarListaSemProfAEE" class="space-y-1.5 text-xs text-slate-600">
-              <div class="text-slate-400 italic">Verificando lotação AEE...</div>
-            </div>
+        <!-- RADAR 2: SALAS AEE SEM PROFESSOR -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">🎓 Salas AEE s/ Prof.</span>
+            <span id="radarTotalSemProfAEE" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">--</span>
           </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold">
-            <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="text-amber-700 hover:underline">
-              Monitoramento ↗
-            </a>
-            <a href="https://docs.google.com/spreadsheets/d/17HjW90f7FClK1wIZ2GPMVkru69lxXJwQy-K8KTiQ29A/edit?gid=310371293#gid=310371293" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-amber-700 hover:underline">
-              Planilha AEE ↗
-            </a>
-          </div>
+          <div id="radarListaSemProfAEE" class="space-y-1.5 text-xs text-slate-500">Carregando...</div>
         </div>
 
-        <div class="bg-white border border-slate-200 border-l-4 border-l-indigo-600 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Surdez & Libras</span>
-              <span id="radarTotalSemTils" class="text-xs font-extrabold text-indigo-700">-- sem TILS</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm mb-2">Estudantes sem Intérprete</h3>
-            <div id="radarListaSemTils" class="space-y-1.5 text-xs text-slate-600">
-              <div class="text-slate-400 italic">Consultando base Libras...</div>
-            </div>
+        <!-- RADAR 3: SURDEZ & LIBRAS -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">🤟 Surdez & TILS</span>
+            <span id="radarTotalSemTils" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">--</span>
           </div>
-          <a href="https://sites.google.com/view/gestaodeiformacao/estudantes-nee-libras" target="_blank" rel="noopener noreferrer" class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-bold text-indigo-700 hover:underline flex justify-between">
-            <span>Abrir Painel NEE & Libras</span><span>↗</span>
-          </a>
+          <div id="radarListaSemTils" class="space-y-1.5 text-xs text-slate-500">Carregando...</div>
         </div>
 
-        <div class="bg-white border border-slate-200 border-l-4 border-l-purple-600 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">MP-PI / Judicial</span>
-              <span id="radarTotalMP" class="text-xs font-extrabold text-purple-700">-- ativos</span>
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm mb-2">Status nas Guias MP-PI</h3>
-            <div id="radarListaMP" class="space-y-1.5 text-xs text-slate-600">
-              <div class="text-slate-400 italic">Consultando demandas MP-PI...</div>
-            </div>
+        <!-- RADAR 4: MP-PI / JUDICIAL -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">⚖️ MP-PI / Judicial</span>
+            <span id="radarTotalMP" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 truncate max-w-[140px]">--</span>
           </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold">
-            <a href="https://sites.google.com/view/gestaodeiformacao/dashboard_mp" target="_blank" rel="noopener noreferrer" class="text-purple-700 hover:underline">
-              Dashboard MP-PI ↗
-            </a>
-            <a href="https://docs.google.com/spreadsheets/d/1Gpd4OZs8kZCi11sfdrxhQIArh8zbnU9WpAqqyo549h0/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-purple-700 hover:underline">
-              Planilha ↗
-            </a>
-          </div>
+          <div id="radarListaMP" class="space-y-1.5 text-xs text-slate-500">Carregando...</div>
         </div>
 
       </div>
-    </div>
+    </section>
 
-    <!-- SEÇÃO 4: PAINEL DE DIAGNÓSTICO & SAÚDE DA REDE POR EIXO TEMÁTICO -->
-    <div class="mb-6">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">4. Diagnóstico por Eixo Temático & Acesso Direto aos Painéis</h2>
-        <span class="text-xs text-slate-500">Indicadores Consolidados • Clique para abrir em nova aba</span>
+    <!-- DIAGNÓSTICO CONSOLIDADO POR EIXO TEMÁTICO -->
+    <section class="mb-6">
+      <div class="mb-3">
+        <h2 class="text-base md:text-lg font-extrabold text-slate-900">Diagnóstico Consolidado por Eixo</h2>
+        <p class="text-xs text-slate-500">Acesso direto aos painéis setoriais e documentos estratégicos da gestão 2027.</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-blue-600 group">
+        <a href="https://sites.google.com/view/gestaodeiformacao/monitoramento" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-blue-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-base font-bold shrink-0">🎯</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-blue-700">Monitoramento</div>
-                  <div class="text-[10px] text-slate-500">Sala de Situação • AAI & AEE</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-blue-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-blue-700 uppercase">Sala de Situação</span>
+              <span class="text-slate-400 group-hover:text-blue-600 text-xs font-bold">↗</span>
             </div>
-            <div id="eixoMonitoramentoStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              Sincronizando lotação e vagas...
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Monitoramento Integrado</h3>
+            <p id="eixoMonitoramentoStat" class="text-[11px] text-slate-500 mt-1">Sincronizando lotação e vagas...</p>
           </div>
         </a>
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/estudantes-nee-libras" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-cyan-600 group">
+        <a href="https://sites.google.com/view/gestaodeiformacao/estudantes-nee-libras" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-indigo-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-base font-bold shrink-0">🧩</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-cyan-700">Estudantes NEE & Libras</div>
-                  <div class="text-[10px] text-slate-500">Censo GED • Surdez & TILS</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-cyan-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-indigo-700 uppercase">Censo & Bilíngue</span>
+              <span class="text-slate-400 group-hover:text-indigo-600 text-xs font-bold">↗</span>
             </div>
-            <div id="eixoNeeLibrasStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              Sincronizando público-alvo...
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Estudantes NEE & Libras</h3>
+            <p id="eixoNeeLibrasStat" class="text-[11px] text-slate-500 mt-1">Sincronizando estudantes e TILS...</p>
           </div>
         </a>
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/central-operacional" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-indigo-600 group">
+        <a href="COLE_AQUI_A_URL_MP_PI" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-rose-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base font-bold shrink-0">🗄️</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-indigo-700">Central Operacional</div>
-                  <div class="text-[10px] text-slate-500">Bases Técnicas Unificadas</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-indigo-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-rose-700 uppercase">Jurídico & Controle</span>
+              <span class="text-slate-400 group-hover:text-rose-600 text-xs font-bold">↗</span>
             </div>
-            <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              14 planilhas e controles ativos da divisão
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Processos MP-PI</h3>
+            <p id="eixoMpStat" class="text-[11px] text-slate-500 mt-1">Sincronizando status MP-PI...</p>
           </div>
         </a>
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/forma%C3%A7%C3%A3o-2027" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-600 group">
+        <a href="COLE_AQUI_A_URL_DASHBOARD_SUPER" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-emerald-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base font-bold shrink-0">🎓</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-emerald-700">Formação 2027</div>
-                  <div class="text-[10px] text-slate-500">Trilhas AEE, AAI, Libras & Gestão</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-emerald-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-emerald-700 uppercase">Território</span>
+              <span class="text-slate-400 group-hover:text-emerald-600 text-xs font-bold">↗</span>
             </div>
-            <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              20+ cursos • Cronograma e turmas 2027
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Superintendências</h3>
+            <p id="eixoSuperStat" class="text-[11px] text-slate-500 mt-1">Sincronizando unidades por zona...</p>
           </div>
         </a>
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/documentos-2027" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-amber-500 group">
+        <a href="https://sites.google.com/view/gestaodeiformacao/central-operacional" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-slate-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base font-bold shrink-0">📜</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-amber-700">Documentos 2027</div>
-                  <div class="text-[10px] text-slate-500">Portarias, PAEE/PEI & Protocolos</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-amber-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-slate-700 uppercase">Governança</span>
+              <span class="text-slate-400 group-hover:text-slate-900 text-xs font-bold">↗</span>
             </div>
-            <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              Modelos oficiais, fluxos e diretrizes DEI
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Central Operacional</h3>
+            <p class="text-[11px] text-slate-500 mt-1">Fluxos, links e controles da equipe DEI</p>
           </div>
         </a>
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/atendimento-2027" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-purple-600 group">
+        <a href="https://sites.google.com/view/gestaodeiformacao/forma%C3%A7%C3%A3o-2027" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-amber-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-base font-bold shrink-0">📞</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-purple-700">Atendimento 2027</div>
-                  <div class="text-[10px] text-slate-500">Disque Inclusão, Triagem & Agenda</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-purple-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-amber-700 uppercase">Capacitação</span>
+              <span class="text-slate-400 group-hover:text-amber-600 text-xs font-bold">↗</span>
             </div>
-            <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              Registro de demandas familiares e escolares
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Formação 2027</h3>
+            <p class="text-[11px] text-slate-500 mt-1">Trilhas, cursos livres e encontros formativos</p>
           </div>
         </a>
 
-        <a href="https://sites.google.com/view/gestaodeiformacao/dashboard_mp" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-rose-600 group">
+        <a href="https://sites.google.com/view/gestaodeiformacao/documentos-2027" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-4 hover:border-teal-400 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-base font-bold shrink-0">⚖️</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-rose-700">Dashboard MP-PI</div>
-                  <div class="text-[10px] text-slate-500">Monitoramento Judicial & Prazos</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-rose-600">↗</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-teal-700 uppercase">Normativas</span>
+              <span class="text-slate-400 group-hover:text-teal-600 text-xs font-bold">↗</span>
             </div>
-            <div id="eixoMpStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              Sincronizando processos MP-PI...
-            </div>
-          </div>
-        </a>
-
-        <a href="https://sites.google.com/view/gestaodeiformacao/dashboard_super" target="_blank" rel="noopener noreferrer" class="exec-card rounded-2xl p-4 flex flex-col justify-between hover:border-sky-600 group">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base font-bold shrink-0">🧭</div>
-                <div>
-                  <div class="font-bold text-slate-900 text-sm group-hover:text-sky-700">Dashboard Super</div>
-                  <div class="text-[10px] text-slate-500">Visitas Superintendências & Zonas</div>
-                </div>
-              </div>
-              <span class="text-xs font-bold text-sky-600">↗</span>
-            </div>
-            <div id="eixoSuperStat" class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-700 font-semibold border border-slate-100">
-              Cobertura Norte, Sul, Leste, Sudeste e Rural
-            </div>
+            <h3 class="font-bold text-slate-900 text-sm">Documentos 2027</h3>
+            <p class="text-[11px] text-slate-500 mt-1">Portarias, notas técnicas e instrumentais</p>
           </div>
         </a>
 
       </div>
-    </div>
+    </section>
+
+    <!-- MURAL KANBAN DE DIRETRIZES -->
+    <section class="glass-card rounded-2xl p-5 md:p-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+        <div>
+          <h2 class="text-base md:text-lg font-extrabold text-slate-900">Mural Kanban — Diretrizes & Encaminhamentos</h2>
+          <p class="text-xs text-slate-500">Crie, edite, conclua ou arraste cards entre as colunas. Sincronizado com a planilha da Sala de Situação.</p>
+        </div>
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
+          <button type="button" data-cat="TODOS" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
+          <button type="button" data-cat="URGENTE" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">Urgente</button>
+          <button type="button" data-cat="SEMANA" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">Semana</button>
+          <button type="button" data-cat="RECADO" class="btn-mural px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 cursor-pointer">Recado</button>
+        </div>
+      </div>
+
+      <!-- FORMULÁRIO RÁPIDO DE CRIAÇÃO/EDIÇÃO -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-5 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start">
+        <input type="hidden" id="editCardId" value="" />
+        <select id="cardCategoria" class="md:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none">
+          <option value="SEMANA">📅 Semana</option>
+          <option value="URGENTE">🔴 Urgente</option>
+          <option value="RECADO">💬 Recado</option>
+        </select>
+        <input type="text" id="cardTitulo" placeholder="Título da diretriz..." class="md:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600" />
+        <input type="text" id="cardMensagem" placeholder="Descrição ou encaminhamento..." class="md:col-span-5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-blue-600" />
+        <div class="md:col-span-2 flex items-center gap-1.5">
+          <button type="button" id="btnSalvarCard" class="flex-1 px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer">
+            + Novo Card
+          </button>
+          <button type="button" id="btnCancelarEdit" class="hidden px-2.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 COLUNAS KANBAN -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="kanban-col bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2.5 min-h-[220px]" data-status="ATIVO">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">📌 Novos / Diretrizes</span>
+            <span id="countColAtivo" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+          </div>
+          <div id="listColAtivo" class="space-y-2.5 flex-1"></div>
+        </div>
+
+        <div class="kanban-col bg-amber-50/40 border border-amber-200/80 rounded-xl p-3 flex flex-col gap-2.5 min-h-[220px]" data-status="EM_PROCESSO">
+          <div class="flex items-center justify-between pb-2 border-b border-amber-200/80">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">⏳ Em Processo</span>
+            <span id="countColProcesso" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-900">0</span>
+          </div>
+          <div id="listColProcesso" class="space-y-2.5 flex-1"></div>
+        </div>
+
+        <div class="kanban-col bg-emerald-50/40 border border-emerald-200/80 rounded-xl p-3 flex flex-col gap-2.5 min-h-[220px]" data-status="CONCLUIDO">
+          <div class="flex items-center justify-between pb-2 border-b border-emerald-200/80">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">✅ Concluídos</span>
+            <span id="countColConcluido" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-200/70 text-emerald-900">0</span>
+          </div>
+          <div id="listColConcluido" class="space-y-2.5 flex-1"></div>
+        </div>
+      </div>
+    </section>
 
   </div>
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycby00XF4dX0my10DjVnZkdYqyK4fUBJgCh7O68bqcFi_yYCN-u8WaxsXh8WNp0cBT1YL/exec";
-  const API_URL_NEE_LIBRAS = "https://script.google.com/macros/s/AKfycbxFAfR_9LTkDTRaDV-HNe359xLMS3OErca-8gb7NMfkTIHRNjGAu-IWtNdyVc7Di2dvOA/exec";
+  const API_URL_NEE_LIBRAS = "https://script.google.com/macros/s/AKfycbyzkVRcEYAYWnWpOOvBOfkylfom4DS2GZAhefyATQrr7uXogd7o6ESoN_OEucp1i2-YVg/exec";
+  const API_URL_MP = "https://script.google.com/macros/s/AKfycbw_3q61kLFt2CCjcFzWkpV3WPgRhIrdM26U1MkigT0b9bnaUdG4NR9l4Du56Ea9n9KH/exec";
   const API_URL_AEE = "https://script.google.com/macros/s/AKfycbyzUce2hcl5Qd9rsghgmdrfNScQJxvc1qK6YZFAA8Bu_LmfN2LpmamTAIL2uV9oss3K/exec";
 
   const MP_SHEET_ID = "1Gpd4OZs8kZCi11sfdrxhQIArh8zbnU9WpAqqyo549h0";
@@ -595,66 +425,71 @@
     { nome: "Processos Atualização Continua", gid: "916216326", range: "A5:J", urgente: false }
   ];
 
-  let LISTA_CARDS = [];
-  let filtroMuralAtual = "TODOS";
-  let cardConfirmandoExclusao = null;
-  let cardArrastadoId = null;
-
+  let dadosDiretosMP = null;
+  let dadosDiretosAEE = null;
   let dadosTickerMonitoramento = null;
   let dadosTickerNee = null;
   let dadosTickerSurdez = null;
-  let dadosDiretosMP = null;
-  let dadosDiretosAEE = null;
+  let LISTA_CARDS = [];
+  let filtroMuralAtual = "TODOS";
+  let cardArrastadoId = null;
+  let cardConfirmandoExclusao = null;
 
   function norm(s) {
-    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+    return (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
   }
 
-  function el(tag, className, text) {
+  function el(tag, className, textContent) {
     const node = document.createElement(tag);
     if (className) node.className = className;
-    if (text != null) node.textContent = String(text);
+    if (textContent !== undefined && textContent !== null) node.textContent = textContent;
     return node;
   }
 
-  function mostrarErroNaTela(msg) {
-    const box = document.getElementById("boxErroDiagnostico");
-    if (!box) return;
-    box.classList.remove("hidden");
-    box.textContent = "Diagnóstico: " + msg;
-  }
-
   function limparErroNaTela() {
-    const box = document.getElementById("boxErroDiagnostico");
-    if (box) box.classList.add("hidden");
+    const box = document.getElementById("boxErroApis");
+    if (box) {
+      box.textContent = "";
+      box.classList.add("hidden");
+    }
   }
 
-  function setEstadoBotao(girando, textoStatus) {
-    const icon = document.getElementById("iconSpinAtualizar");
-    const txtBtn = document.getElementById("txtBtnAtualizar");
-    const st = document.getElementById("statusApiThay");
-    if (icon) {
-      if (girando) icon.classList.add("girando-agora");
-      else icon.classList.remove("girando-agora");
+  function mostrarErroNaTela(msg) {
+    const box = document.getElementById("boxErroApis");
+    if (box) {
+      box.textContent = "Atenção: " + msg;
+      box.classList.remove("hidden");
     }
-    if (txtBtn) txtBtn.textContent = girando ? "Atualizando..." : "Atualizar Bases";
-    if (st && textoStatus) st.textContent = textoStatus;
+  }
+
+  function setEstadoBotao(carregando, textoStatus) {
+    const btn = document.getElementById("btnAtualizarBases");
+    const icon = document.getElementById("iconAtualizarBases");
+    const status = document.getElementById("statusSincronizacao");
+    if (btn) btn.disabled = !!carregando;
+    if (icon) icon.classList.toggle("animate-spin", !!carregando);
+    if (status && textoStatus) status.textContent = textoStatus;
   }
 
   async function fetchJsonSeguro(url, nomeApi) {
     const sep = url.indexOf("?") === -1 ? "?" : "&";
-    const resp = await fetch(url + sep + "t=" + Date.now(), {
-      method: "GET",
-      redirect: "follow"
-    });
-    if (!resp.ok) {
-      throw new Error(nomeApi + ": HTTP " + resp.status);
-    }
-    const texto = await resp.text();
+    const controller = new AbortController();
+    const timer = setTimeout(function() { controller.abort(); }, 35000);
     try {
-      return JSON.parse(texto);
-    } catch (e) {
-      throw new Error(nomeApi + ": Retorno não é JSON (verifique permissão Qualquer pessoa)");
+      const resp = await fetch(url + sep + "t=" + Date.now(), {
+        redirect: "follow",
+        cache: "no-store",
+        signal: controller.signal
+      });
+      if (!resp.ok) throw new Error(nomeApi + ": HTTP " + resp.status);
+      const raw = await resp.text();
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        throw new Error(nomeApi + ": resposta não é JSON (verifique permissão Qualquer pessoa)");
+      }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
